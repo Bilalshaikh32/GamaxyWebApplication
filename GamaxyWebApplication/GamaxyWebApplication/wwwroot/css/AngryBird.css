@@ -1,0 +1,752 @@
+﻿/* Base Variables */
+:root {
+    --primary: #4361ee;
+    --primary-light: #4895ef;
+    --secondary: #3f37c9;
+    --accent: #f72585;
+    --dark: #0e0e14;
+    --light: #f8f9fa;
+    --success: #00ffcc;
+    --warning: #f5c518;
+    --danger: #ef233c;
+    --border-radius: 12px;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    --transition: all 0.3s ease;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    width: 100%;
+    height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+body {
+    font-family: 'Fredoka', sans-serif;
+    background-color: var(--dark);
+    color: var(--light);
+    display: flex;
+    flex-direction: column;
+    touch-action: manipulation;
+}
+
+/* Game Page */
+.game-page {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    min-height: 100vh;
+    padding: 0;
+    position: relative;
+}
+
+/* Header Section */
+.header-section {
+    text-align: center;
+    padding: 0.5rem;
+    z-index: 100;
+    flex-shrink: 0;
+}
+
+.game-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.5rem, 6vw, 2.5rem);
+    font-weight: 900;
+    margin: 5px 0;
+    background: linear-gradient(to right, var(--success), #00ccff);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 20px rgba(0, 255, 204, 0.5);
+    letter-spacing: 2px;
+    line-height: 1.2;
+}
+
+.game-subtitle {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.7rem, 2vw, 0.9rem);
+    color: var(--success);
+    letter-spacing: 2px;
+}
+
+/* Game Container */
+.game-container {
+    position: relative;
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 1000px;
+    height: calc(100vh - 120px);
+    max-height: 600px;
+    overflow: hidden;
+}
+
+#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    margin: 0 auto;
+    background: #000;
+    border: 2px solid var(--success);
+    box-shadow: 0 0 25px rgba(0, 255, 255, 0.4);
+}
+
+/* Rating Section */
+.rating-section {
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(5px);
+    padding: 1.5rem;
+    border-radius: var(--border-radius);
+    margin: 1rem auto;
+    max-width: 500px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    border: 2px solid var(--success);
+}
+
+.rating-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.2rem, 4vw, 1.5rem);
+    margin-bottom: 0.5rem;
+    color: var(--success);
+}
+
+.rating-average, .rating-user, .rating-login {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(0.9rem, 3vw, 1rem);
+    margin: 0.5rem 0;
+    color: var(--light);
+}
+
+    .rating-login a {
+        color: var(--success);
+        text-decoration: none;
+    }
+
+        .rating-login a:hover {
+            text-decoration: underline;
+        }
+
+.star-rating {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    margin: 0.5rem 0;
+}
+
+    .star-rating input[type="radio"] {
+        display: none;
+    }
+
+    .star-rating label {
+        font-size: clamp(1.2rem, 4vw, 1.5rem);
+        color: #555;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+
+        .star-rating input[type="radio"]:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label {
+            color: var(--warning);
+            text-shadow: 0 0 8px var(--warning);
+        }
+
+.btn-rate {
+    background: linear-gradient(to right, var(--success), #00ccff);
+    color: black;
+    border: none;
+    border-radius: 30px;
+    padding: 8px 20px;
+    margin-top: 0.5rem;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: clamp(0.8rem, 3vw, 0.9rem);
+    transition: var(--transition);
+    font-family: 'Orbitron', sans-serif;
+}
+
+    .btn-rate:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
+    }
+
+/* Level Menu */
+#levelMenu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, rgba(135, 206, 235, 0.95), rgba(255, 255, 255, 0.9));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 20px;
+    text-align: center;
+}
+
+    #levelMenu img.banner {
+        width: 350px;
+        margin-bottom: 30px;
+        filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+    }
+
+    #levelMenu h1 {
+        font-size: 56px;
+        color: #222;
+        margin-bottom: 40px;
+        text-shadow: 3px 3px 6px rgba(255, 255, 255, 0.8);
+    }
+
+#levelButtons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 15px;
+    max-width: 800px;
+    width: 90%;
+}
+
+.levelBtn {
+    padding: 15px;
+    font-size: 20px;
+    font-weight: 600;
+    background: linear-gradient(45deg, #fdd835, #fbc02d);
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    color: #222;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+    .levelBtn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        background: linear-gradient(45deg, #fbc02d, #f9a825);
+    }
+
+    .levelBtn.locked {
+        background: linear-gradient(45deg, #ccc, #aaa);
+        color: #555;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+    }
+
+.starDisplay {
+    font-size: 16px;
+    color: #fbc02d;
+    margin-top: 5px;
+    text-align: center;
+}
+
+/* UI Buttons */
+.ui-button {
+    position: fixed;
+    width: 60px;
+    height: 60px;
+    border: none;
+    border-radius: 50%;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-size: 24px;
+}
+
+    .ui-button:hover {
+        transform: scale(1.15);
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4);
+    }
+
+#restartBtn {
+    bottom: 30px;
+    left: 30px;
+    background: url('/asseted/ui/restart_button.png') no-repeat center;
+    background-size: cover;
+}
+
+#nextLevelBtn {
+    bottom: 30px;
+    left: 110px;
+    background: url('/asseted/ui/next_level.png') no-repeat center;
+    background-size: cover;
+}
+
+#soundToggleBtn {
+    top: 20px;
+    right: 100px;
+    background: linear-gradient(45deg, #1e90ff, #00b4db);
+}
+
+#backToMenuBtn {
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(45deg, #2ecc71, #27ae60);
+}
+
+/* Game Over Popup */
+#gameOverPopup {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(180deg, #ffffff, #f1f1f1);
+    border: 4px solid #333;
+    border-radius: 20px;
+    padding: 30px;
+    z-index: 2000;
+    text-align: center;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+    width: 350px;
+}
+
+    #gameOverPopup h2 {
+        font-size: 36px;
+        color: #222;
+        margin-bottom: 20px;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+#starRating {
+    font-size: 40px;
+    color: #fbc02d;
+    margin-bottom: 20px;
+}
+
+#scoreDisplay {
+    font-size: 24px;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+#gameOverPopup button {
+    padding: 12px 24px;
+    font-size: 18px;
+    font-weight: 600;
+    background: linear-gradient(45deg, #ff6b6b, #ff4757);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+    #gameOverPopup button:hover {
+        background: linear-gradient(45deg, #ff4757, #e84118);
+        transform: translateY(-2px);
+    }
+
+/* Responsive Adjustments */
+@media screen and (max-width: 768px) {
+    .game-container {
+        max-height: 500px;
+    }
+
+    #gameCanvas {
+        height: 100%;
+    }
+
+    #levelMenu h1 {
+        font-size: 40px;
+    }
+
+    #levelMenu img.banner {
+        width: 250px;
+    }
+
+    .levelBtn {
+        font-size: 16px;
+        padding: 12px;
+    }
+
+    .starDisplay {
+        font-size: 14px;
+    }
+
+    .ui-button {
+        width: 50px;
+        height: 50px;
+        font-size: 20px;
+    }
+
+    #restartBtn {
+        bottom: 20px;
+        left: 20px;
+    }
+
+    #nextLevelBtn {
+        bottom: 20px;
+        left: 90px;
+    }
+
+    #soundToggleBtn {
+        top: 15px;
+        right: 80px;
+    }
+
+    #backToMenuBtn {
+        top: 15px;
+        right: 15px;
+    }
+
+    #gameOverPopup {
+        width: 80%;
+        padding: 20px;
+    }
+
+        #gameOverPopup h2 {
+            font-size: 28px;
+        }
+
+        #gameOverPopup button {
+            font-size: 16px;
+            padding: 10px 20px;
+        }
+
+    .rating-section {
+        padding: 1rem;
+        margin: 0.5rem;
+    }
+}
+
+@media (max-height: 500px) {
+    .header-section {
+        padding: 0.3rem;
+    }
+
+    .game-title {
+        font-size: clamp(1.2rem, 5vw, 1.5rem);
+    }
+
+    .game-subtitle {
+        display: none;
+    }
+
+    .game-container {
+        max-height: 400px;
+    }
+
+    #gameOverPopup {
+        font-size: 1rem;
+    }
+
+        #gameOverPopup h2 {
+            font-size: 1rem;
+        }
+
+        #gameOverPopup button {
+            padding: 5px 12px;
+            font-size: 0.8rem;
+        }
+}
+
+@media (max-width: 400px) {
+    .levelBtn {
+        font-size: 0.8rem;
+        padding: 8px;
+    }
+
+    .starDisplay {
+        font-size: 0.7rem;
+    }
+
+    .star-rating label {
+        font-size: 1.2rem;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .header-section {
+        display: none;
+    }
+
+    .game-container {
+        max-height: 100%;
+    }
+
+    #gameOverPopup {
+        font-size: 1rem;
+    }
+
+        #gameOverPopup h2 {
+            font-size: 1rem;
+        }
+
+        #gameOverPopup button {
+            padding: 5px 12px;
+            font-size: 0.8rem;
+        }
+}
+
+/** {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Fredoka', sans-serif;
+}
+
+body {
+    overflow: hidden;
+    background: linear-gradient(135deg, #87ceeb 0%, #4a90e2 100%);
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 100vh;
+}
+
+#levelMenu {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, rgba(135, 206, 235, 0.95), rgba(255, 255, 255, 0.9));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    padding: 20px;
+    text-align: center;
+}
+
+    #levelMenu img.banner {
+        width: 350px;
+        margin-bottom: 30px;
+        filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+    }
+
+    #levelMenu h1 {
+        font-size: 56px;
+        color: #222;
+        margin-bottom: 40px;
+        text-shadow: 3px 3px 6px rgba(255, 255, 255, 0.8);
+    }
+
+#levelButtons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 15px;
+    max-width: 800px;
+    width: 90%;
+}
+
+.levelBtn {
+    padding: 15px;
+    font-size: 20px;
+    font-weight: 600;
+    background: linear-gradient(45deg, #fdd835, #fbc02d);
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    color: #222;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+    .levelBtn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        background: linear-gradient(45deg, #fbc02d, #f9a825);
+    }
+
+    .levelBtn.locked {
+        background: linear-gradient(45deg, #ccc, #aaa);
+        color: #555;
+        cursor: not-allowed;
+        box-shadow: none;
+        transform: none;
+    }
+
+.starDisplay {
+    font-size: 16px;
+    color: #fbc02d;
+    margin-top: 5px;
+    text-align: center;
+}
+
+.ui-button {
+    position: fixed;
+    width: 60px;
+    height: 60px;
+    background: linear-gradient(45deg, #ff6b6b, #ff4757);
+    border: none;
+    border-radius: 50%;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-size: 24px;
+}
+
+    .ui-button:hover {
+        transform: scale(1.15);
+        box-shadow: 0 5px 12px rgba(0, 0, 0, 0.4);
+    }
+
+#restartBtn {
+    bottom: 30px;
+    left: 30px;
+    background: url('asseted/ui/restart_button.png') no-repeat center;
+    background-size: cover;
+}
+
+#nextLevelBtn {
+    bottom: 30px;
+    left: 110px;
+    background: url('asseted/ui/next_level.png') no-repeat center;
+    background-size: cover;
+}
+
+#soundToggleBtn {
+    top: 20px;
+    right: 100px;
+    background: linear-gradient(45deg, #1e90ff, #00b4db);
+}
+
+#backToMenuBtn {
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(45deg, #2ecc71, #27ae60);
+}
+
+#gameOverPopup {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(180deg, #ffffff, #f1f1f1);
+    border: 4px solid #333;
+    border-radius: 20px;
+    padding: 30px;
+    z-index: 2000;
+    text-align: center;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+    width: 350px;
+}
+
+    #gameOverPopup h2 {
+        font-size: 36px;
+        color: #222;
+        margin-bottom: 20px;
+        text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+#starRating {
+    font-size: 40px;
+    color: #fbc02d;
+    margin-bottom: 20px;
+}
+
+#scoreDisplay {
+    font-size: 24px;
+    color: #333;
+    margin-bottom: 20px;
+}
+
+#gameOverPopup button {
+    padding: 12px 24px;
+    font-size: 18px;
+    font-weight: 600;
+    background: linear-gradient(45deg, #ff6b6b, #ff4757);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+    #gameOverPopup button:hover {
+        background: linear-gradient(45deg, #ff4757, #e84118);
+        transform: translateY(-2px);
+    }
+
+@media screen and (max-width: 600px) {
+    #levelMenu h1 {
+        font-size: 40px;
+    }
+
+    #levelMenu img.banner {
+        width: 250px;
+    }
+
+    .levelBtn {
+        font-size: 16px;
+        padding: 12px;
+    }
+
+    .starDisplay {
+        font-size: 14px;
+    }
+
+    .ui-button {
+        width: 50px;
+        height: 50px;
+        font-size: 20px;
+    }
+
+    #restartBtn {
+        bottom: 20px;
+        left: 20px;
+    }
+
+    #nextLevelBtn {
+        bottom: 20px;
+        left: 90px;
+    }
+
+    #soundToggleBtn {
+        top: 15px;
+        right: 80px;
+    }
+
+    #backToMenuBtn {
+        top: 15px;
+        right: 15px;
+    }
+
+    #gameOverPopup {
+        width: 80%;
+        padding: 20px;
+    }
+
+        #gameOverPopup h2 {
+            font-size: 28px;
+        }
+
+        #gameOverPopup button {
+            font-size: 16px;
+            padding: 10px 20px;
+        }
+}
+
+*/

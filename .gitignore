@@ -1,0 +1,23 @@
+## Visual Studio / .NET ignore patterns
+.vs/
+**/[Bb]in/
+**/[Oo]bj/
+**/.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.userprefs
+*.bak
+*.zip
+
+## Large files exceeding GitHub 100MB limit
+**/bg-video.mp4
+*.mp4
+
+## OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store

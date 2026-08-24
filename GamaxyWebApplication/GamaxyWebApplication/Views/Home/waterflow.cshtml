@@ -1,0 +1,1046 @@
+﻿@model GamaxyWebApplication.Models.GameRatingViewModel
+@{
+    ViewData["Title"] = "Simple Water Physics Puzzle";
+    Layout = "_layout3";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simple Water Physics Puzzle</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&display=swap" rel="stylesheet">
+    <link href="~/css/WaterPhysicsPuzzle.css" rel="stylesheet" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body style="background-color:  #0a0a1e;">
+    <div class="game-page">
+        <div class="header-section">
+            <h2>@Model.GameName</h2>
+        </div>
+        <div class="game-container-wrapper">
+            <div id="game-container">
+                <canvas id="canvas"></canvas>
+
+                <!-- Top UI Panel -->
+                <div class="ui-panel top-panel">
+                    <button id="reset-btn" class="btn">Reset</button>
+                    <button id="start-btn" class="btn btn-success">Start Flow</button>
+                    <div class="ml-4">Level: <span id="level-number">1</span></div>
+                    <div class="progress-container">
+                        <div id="water-progress" class="progress-bar"></div>
+                    </div>
+                </div>
+
+                <!-- Level Selector -->
+                <div class="level-selector">
+                    <div class="mb-2">Select Level:</div>
+                    <div id="level-buttons"></div>
+                </div>
+
+                <!-- Side UI Panel -->
+                <div class="ui-panel side-panel">
+                    <h3 class="text-lg font-bold mb-3">Tools</h3>
+                    <div id="tools-container">
+                        <div class="tool-item selected" data-tool="wall">Wall</div>
+                        <div class="tool-item" data-tool="ramp">Ramp</div>
+                        <div class="tool-item" data-tool="pipe">Pipe</div>
+                        <div class="tool-item" data-tool="funnel">Funnel</div>
+                        <div class="tool-item" data-tool="fan">Fan</div>
+                    </div>
+                    <div class="mt-6">
+                        <h3 class="text-lg font-bold mb-3">Tools Left: <span id="tools-left">10</span></h3>
+                    </div>
+                    <div class="mt-4">
+                        <button id="delete-btn" class="btn w-full">Delete Mode</button>
+                    </div>
+                </div>
+
+                <!-- Camera Controls -->
+                <div class="camera-controls">
+                    <div id="camera-rotate" class="camera-btn">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 12a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 3v6h-6l3-3a7 7 0 1 0-3 13.3"></path>
+                        </svg>
+                    </div>
+                    <div id="camera-zoom-in" class="camera-btn">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            <line x1="11" y1="8" x2="11" y2="14"></line>
+                            <line x1="8" y1="11" x2="14" y2="11"></line>
+                        </svg>
+                    </div>
+                    <div id="camera-zoom-out" class="camera-btn">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            <line x1="8" y1="11" x2="14" y2="11"></line>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Help Button -->
+                <div id="help-btn" class="help-btn">?</div>
+
+                <!-- Tooltip -->
+                <div id="tooltip" class="tooltip"></div>
+            </div>
+        </div>
+
+        <!-- Rating Section -->
+        <div class="rating-section">
+            <h3 class="rating-title">Rate This Game</h3>
+            <p class="rating-average">Average Rating: @Model.AverageRating.ToString("F1")</p>
+            @if (Model.UserId.HasValue)
+            {
+                <p class="rating-user">Your Rating: @(Model.ExistingRating > 0 ? Model.ExistingRating.ToString() : "Not rated yet")</p>
+                <form id="ratingForm" method="post" asp-action="RateGame">
+                    <input type="hidden" name="gameName" value="@Model.GameName" />
+                    <div class="star-rating">
+                        <input type="radio" name="rating" value="5" id="star5" @(Model.ExistingRating == 5 ? "checked" : "") />
+                        <label for="star5">★</label>
+                        <input type="radio" name="rating" value="4" id="star4" @(Model.ExistingRating == 4 ? "checked" : "") />
+                        <label for="star4">★</label>
+                        <input type="radio" name="rating" value="3" id="star3" @(Model.ExistingRating == 3 ? "checked" : "") />
+                        <label for="star3">★</label>
+                        <input type="radio" name="rating" value="2" id="star2" @(Model.ExistingRating == 2 ? "checked" : "") />
+                        <label for="star2">★</label>
+                        <input type="radio" name="rating" value="1" id="star1" @(Model.ExistingRating == 1 ? "checked" : "") />
+                        <label for="star1">★</label>
+                    </div>
+                    <button type="submit" class="btn-rate">Submit Rating</button>
+                </form>
+            }
+            else
+            {
+                <p class="rating-login">Please <a asp-action="Login">login</a> to rate this game.</p>
+            }
+        </div>
+
+        <!-- Welcome Modal -->
+        <div id="welcome-modal" class="modal active">
+            <div class="modal-content">
+                <div class="modal-title">Water Physics Puzzle</div>
+                <div class="modal-text">
+                    Welcome to Water Physics Puzzle! Your goal is to guide water from the source to the target.
+                    <br><br>
+                    <b>How to play:</b>
+                    <ul class="text-left list-disc pl-5 mb-4">
+                        <li>Select a tool from the left panel</li>
+                        <li>Click in the game area to place it</li>
+                        <li>Press R to rotate objects before placing</li>
+                        <li>Right-click and drag to rotate the camera</li>
+                        <li>Use the mouse wheel to zoom in/out</li>
+                    </ul>
+                    Click Start Flow when you're ready to test your solution!
+                </div>
+                <button id="welcome-btn" class="modal-btn">Start Playing</button>
+            </div>
+        </div>
+
+        <!-- Level Complete Modal -->
+        <div id="level-complete-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-title">Level Complete!</div>
+                <div class="modal-text">
+                    Congratulations! You've successfully guided the water to the target.
+                </div>
+                <div class="star-container">
+                    <div class="star">★</div>
+                    <div class="star">★</div>
+                    <div class="star">★</div>
+                </div>
+                <div id="level-stats" class="mb-4"></div>
+                <button id="next-level-btn" class="modal-btn">Next Level</button>
+            </div>
+        </div>
+
+        <!-- Help Modal -->
+        <div id="help-modal" class="modal">
+            <div class="modal-content">
+                <div class="modal-title">How to Play</div>
+                <div class="modal-text">
+                    <b>Objective:</b> Guide water from the source to the target.
+                    <br><br>
+                    <b>Tools:</b>
+                    <ul class="text-left list-disc pl-5 mb-4">
+                        <li><b>Wall:</b> Blocks water flow</li>
+                        <li><b>Ramp:</b> Redirects water upward or downward</li>
+                        <li><b>Pipe:</b> Transports water in a specific direction</li>
+                        <li><b>Funnel:</b> Narrows water flow</li>
+                        <li><b>Fan:</b> Pushes water with air current</li>
+                    </ul>
+                    <b>Controls:</b>
+                    <ul class="text-left list-disc pl-5">
+                        <li>Click to place selected tool</li>
+                        <li>Right-click and drag to rotate camera</li>
+                        <li>Mouse wheel to zoom in/out</li>
+                        <li>Press R to rotate selected tool</li>
+                        <li>Delete mode: Click on objects to remove them</li>
+                    </ul>
+                    <b>Stars:</b>
+                    <ul class="text-left list-disc pl-5">
+                        <li>1 star: Complete the level</li>
+                        <li>2 stars: Complete with at least 30% tools remaining</li>
+                        <li>3 stars: Complete with at least 60% tools remaining</li>
+                    </ul>
+                </div>
+                <button id="help-close-btn" class="modal-btn">Got it!</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        $(document).ready(function () {
+            $('#ratingForm').submit(function (e) {
+                e.preventDefault();
+                $.ajax({
+                    url: '@Url.Action("RateGame", "Home")',
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            alert(response.message);
+                            location.reload();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function () {
+                        alert('An error occurred while submitting the rating.');
+                    }
+                });
+            });
+        });
+
+        class SimpleWaterPuzzle {
+            constructor() {
+                this.scene = null;
+                this.camera = null;
+                this.renderer = null;
+                this.clock = new THREE.Clock();
+                this.isPlaying = false;
+                this.currentLevel = 1;
+                this.selectedTool = 'wall';
+                this.placedObjects = [];
+                this.waterParticles = [];
+                this.toolsLeft = 10;
+                this.waterProgress = 0;
+                this.levelComplete = false;
+                this.isDeleteMode = false;
+                this.levelStars = {};
+                this.cameraRotating = false;
+                this.cameraRotateStartX = 0;
+                this.cameraRotateStartY = 0;
+                this.cameraDistance = 15;
+                this.cameraRotationSpeed = 0.005;
+                this.cameraTarget = new THREE.Vector3(0, 0, 0);
+                this.mouse = new THREE.Vector2();
+                this.raycaster = new THREE.Raycaster();
+                this.placingObject = null;
+                this.placingObjectRotation = 0;
+                this.levels = [
+                    {
+                        name: "Simple Flow",
+                        toolsAllowed: 5,
+                        sourcePosition: { x: 0, y: 5, z: -5 },
+                        targetPosition: { x: 0, y: 0, z: 5 }
+                    },
+                    {
+                        name: "Split Path",
+                        toolsAllowed: 8,
+                        sourcePosition: { x: -5, y: 5, z: -5 },
+                        targetPosition: { x: 5, y: 0, z: 5 },
+                        obstacles: [
+                            { type: 'block', position: { x: 0, y: 1, z: 0 }, scale: { x: 2, y: 2, z: 2 } }
+                        ]
+                    },
+                    {
+                        name: "Waterfall",
+                        toolsAllowed: 10,
+                        sourcePosition: { x: 0, y: 10, z: -5 },
+                        targetPosition: { x: 0, y: 0, z: 5 }
+                    },
+                    {
+                        name: "Bridge Gap",
+                        toolsAllowed: 7,
+                        sourcePosition: { x: -5, y: 5, z: 0 },
+                        targetPosition: { x: 5, y: 5, z: 0 },
+                        obstacles: [
+                            { type: 'gap', position: { x: 0, y: 0, z: 0 }, scale: { x: 4, y: 1, z: 4 } }
+                        ]
+                    },
+                    {
+                        name: "Uphill Challenge",
+                        toolsAllowed: 12,
+                        sourcePosition: { x: -5, y: 2, z: -5 },
+                        targetPosition: { x: 5, y: 8, z: 5 }
+                    },
+                    {
+                        name: "Maze Runner",
+                        toolsAllowed: 15,
+                        sourcePosition: { x: -8, y: 5, z: -8 },
+                        targetPosition: { x: 8, y: 5, z: 8 },
+                        obstacles: [
+                            { type: 'wall', position: { x: -4, y: 1, z: 0 }, rotation: 0, scale: { x: 8, y: 2, z: 0.5 } },
+                            { type: 'wall', position: { x: 4, y: 1, z: 0 }, rotation: 0, scale: { x: 8, y: 2, z: 0.5 } },
+                            { type: 'wall', position: { x: 0, y: 1, z: -4 }, rotation: Math.PI/2, scale: { x: 8, y: 2, z: 0.5 } },
+                            { type: 'wall', position: { x: 0, y: 1, z: 4 }, rotation: Math.PI/2, scale: { x: 8, y: 2, z: 0.5 } }
+                        ]
+                    }
+                ];
+                this.init();
+            }
+
+            init() {
+                this.setupThreeJS();
+                this.setupEventListeners();
+                this.createLevelButtons();
+                this.loadLevel(this.currentLevel);
+                this.animate();
+            }
+
+            setupThreeJS() {
+                this.scene = new THREE.Scene();
+                this.scene.background = new THREE.Color(0x87ceeb);
+                this.camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+                this.camera.position.set(0, 10, 15);
+                this.camera.lookAt(0, 0, 0);
+                this.renderer = new THREE.WebGLRenderer({
+                    canvas: document.getElementById('canvas'),
+                    antialias: true
+                });
+                this.renderer.setSize(window.innerWidth, window.innerHeight);
+                this.renderer.shadowMap.enabled = true;
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+                this.scene.add(ambientLight);
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                directionalLight.position.set(10, 20, 10);
+                directionalLight.castShadow = true;
+                this.scene.add(directionalLight);
+                window.addEventListener('resize', () => {
+                    this.camera.aspect = window.innerWidth / window.innerHeight;
+                    this.camera.updateProjectionMatrix();
+                    this.renderer.setSize(window.innerWidth, window.innerHeight);
+                });
+            }
+
+            createLevelButtons() {
+                const levelButtonsContainer = document.getElementById('level-buttons');
+                for (let i = 0; i < this.levels.length; i++) {
+                    const levelBtn = document.createElement('button');
+                    levelBtn.className = 'level-btn';
+                    levelBtn.textContent = i + 1;
+                    levelBtn.dataset.level = i + 1;
+                    if (i + 1 === this.currentLevel) {
+                        levelBtn.classList.add('active');
+                    }
+                    levelBtn.addEventListener('click', () => {
+                        this.currentLevel = parseInt(levelBtn.dataset.level);
+                        document.querySelectorAll('.level-btn').forEach(btn => {
+                            btn.classList.remove('active');
+                        });
+                        levelBtn.classList.add('active');
+                        this.loadLevel(this.currentLevel);
+                    });
+                    levelButtonsContainer.appendChild(levelBtn);
+                }
+            }
+
+            loadLevel(levelIndex) {
+                this.clearLevel();
+                const level = this.levels[levelIndex - 1];
+                if (!level) return;
+                document.getElementById('level-number').textContent = levelIndex;
+                document.getElementById('tools-left').textContent = level.toolsAllowed;
+                this.toolsLeft = level.toolsAllowed;
+                this.createGround();
+                if (level.obstacles) {
+                    level.obstacles.forEach(obstacle => {
+                        this.createObstacle(obstacle);
+                    });
+                }
+                this.createWaterSource(level.sourcePosition);
+                this.createTarget(level.targetPosition);
+                this.isPlaying = false;
+                this.waterProgress = 0;
+                this.levelComplete = false;
+                document.getElementById('start-btn').textContent = 'Start Flow';
+                document.getElementById('water-progress').style.width = '0%';
+                this.isDeleteMode = false;
+                document.getElementById('delete-btn').textContent = 'Delete Mode';
+                document.getElementById('delete-btn').classList.remove('btn-danger');
+            }
+
+            clearLevel() {
+                while(this.scene.children.length > 0){
+                    this.scene.remove(this.scene.children[0]);
+                }
+                const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+                this.scene.add(ambientLight);
+                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                directionalLight.position.set(10, 20, 10);
+                directionalLight.castShadow = true;
+                this.scene.add(directionalLight);
+                this.placedObjects = [];
+                this.waterParticles = [];
+            }
+
+            createGround() {
+                const groundGeometry = new THREE.BoxGeometry(30, 1, 30);
+                const groundMaterial = new THREE.MeshStandardMaterial({
+                    color: 0x228B22
+                });
+                const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+                ground.position.y = -0.5;
+                ground.receiveShadow = true;
+                ground.userData.type = 'ground';
+                this.scene.add(ground);
+            }
+
+            createObstacle(obstacle) {
+                let mesh;
+                switch (obstacle.type) {
+                    case 'block':
+                        const blockGeometry = new THREE.BoxGeometry(obstacle.scale.x, obstacle.scale.y, obstacle.scale.z);
+                        const blockMaterial = new THREE.MeshStandardMaterial({ color: 0x8B4513 });
+                        mesh = new THREE.Mesh(blockGeometry, blockMaterial);
+                        mesh.position.set(obstacle.position.x, obstacle.position.y, obstacle.position.z);
+                        mesh.castShadow = true;
+                        mesh.receiveShadow = true;
+                        mesh.userData.type = 'obstacle';
+                        break;
+                    case 'wall':
+                        const wallGeometry = new THREE.BoxGeometry(obstacle.scale.x, obstacle.scale.y, obstacle.scale.z);
+                        const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x4682B4 });
+                        mesh = new THREE.Mesh(wallGeometry, wallMaterial);
+                        mesh.position.set(obstacle.position.x, obstacle.position.y, obstacle.position.z);
+                        if (obstacle.rotation) {
+                            mesh.rotation.y = obstacle.rotation;
+                        }
+                        mesh.castShadow = true;
+                        mesh.receiveShadow = true;
+                        mesh.userData.type = 'obstacle';
+                        break;
+                    case 'gap':
+                        const gapGeometry = new THREE.BoxGeometry(obstacle.scale.x, obstacle.scale.y, obstacle.scale.z);
+                        const gapMaterial = new THREE.MeshStandardMaterial({ color: 0x1E293B, transparent: true, opacity: 0.5 });
+                        mesh = new THREE.Mesh(gapGeometry, gapMaterial);
+                        mesh.position.set(obstacle.position.x, -1, obstacle.position.z);
+                        mesh.userData.type = 'gap';
+                        break;
+                }
+                if (mesh) {
+                    this.scene.add(mesh);
+                    this.placedObjects.push({ mesh: mesh, type: obstacle.type });
+                }
+            }
+
+            createWaterSource(position) {
+                const containerGeometry = new THREE.CylinderGeometry(1.5, 1.5, 2, 16);
+                const containerMaterial = new THREE.MeshStandardMaterial({ color: 0x4682B4, transparent: true, opacity: 0.8 });
+                const container = new THREE.Mesh(containerGeometry, containerMaterial);
+                container.position.set(position.x, position.y, position.z);
+                container.castShadow = true;
+                container.userData.type = 'source';
+                this.scene.add(container);
+                const waterGeometry = new THREE.CylinderGeometry(1.3, 1.3, 1.5, 16);
+                const waterMaterial = new THREE.MeshStandardMaterial({ color: 0x1E90FF, transparent: true, opacity: 0.8 });
+                const water = new THREE.Mesh(waterGeometry, waterMaterial);
+                water.position.set(position.x, position.y - 0.25, position.z);
+                this.scene.add(water);
+                this.waterSourcePosition = { x: position.x, y: position.y - 2, z: position.z };
+            }
+
+            createTarget(position) {
+                const containerGeometry = new THREE.CylinderGeometry(1.5, 1.5, 2, 16);
+                const containerMaterial = new THREE.MeshStandardMaterial({ color: 0x32CD32, transparent: true, opacity: 0.8 });
+                const container = new THREE.Mesh(containerGeometry, containerMaterial);
+                container.position.set(position.x, position.y + 1, position.z);
+                container.castShadow = true;
+                container.userData.type = 'target';
+                container.userData.waterFilled = 0;
+                container.userData.waterCapacity = 20;
+                this.scene.add(container);
+                const waterGeometry = new THREE.CylinderGeometry(1.3, 1.3, 0.1, 16);
+                const waterMaterial = new THREE.MeshStandardMaterial({ color: 0x1E90FF, transparent: true, opacity: 0.8 });
+                const water = new THREE.Mesh(waterGeometry, waterMaterial);
+                water.position.set(position.x, position.y + 0.1, position.z);
+                water.userData.isWaterLevel = true;
+                water.userData.container = container;
+                this.scene.add(water);
+                this.targetContainer = container;
+                this.targetWaterLevel = water;
+            }
+
+            createWaterParticle() {
+                if (!this.isPlaying) return;
+                const radius = 0.2;
+                const geometry = new THREE.SphereGeometry(radius, 8, 8);
+                const material = new THREE.MeshStandardMaterial({ color: 0x1E90FF, transparent: true, opacity: 0.8 });
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.castShadow = true;
+                const offsetX = (Math.random() - 0.5) * 0.2;
+                const offsetZ = (Math.random() - 0.5) * 0.2;
+                mesh.position.set(this.waterSourcePosition.x + offsetX, this.waterSourcePosition.y, this.waterSourcePosition.z + offsetZ);
+                mesh.userData.velocity = new THREE.Vector3((Math.random() - 0.5) * 0.05, 0, (Math.random() - 0.5) * 0.05);
+                this.scene.add(mesh);
+                this.waterParticles.push({ mesh: mesh, inTarget: false, age: 0 });
+            }
+
+            createTool(type, position) {
+                if (this.toolsLeft <= 0) {
+                    this.showTooltip("No tools left!", position.x, position.y);
+                    return;
+                }
+                let mesh;
+                switch (type) {
+                    case 'wall':
+                        const wallGeometry = new THREE.BoxGeometry(2, 2, 0.5);
+                        const wallMaterial = new THREE.MeshStandardMaterial({ color: 0x8B4513 });
+                        mesh = new THREE.Mesh(wallGeometry, wallMaterial);
+                        mesh.position.copy(position);
+                        mesh.rotation.y = this.placingObjectRotation;
+                        mesh.castShadow = true;
+                        mesh.receiveShadow = true;
+                        mesh.userData.type = 'wall';
+                        break;
+                    case 'ramp':
+                        const rampGeometry = new THREE.BoxGeometry(3, 0.5, 2);
+                        const rampMaterial = new THREE.MeshStandardMaterial({ color: 0x4682B4 });
+                        mesh = new THREE.Mesh(rampGeometry, rampMaterial);
+                        mesh.position.copy(position);
+                        mesh.rotation.y = this.placingObjectRotation;
+                        mesh.rotation.x = Math.PI / 12;
+                        mesh.castShadow = true;
+                        mesh.receiveShadow = true;
+                        mesh.userData.type = 'ramp';
+                        break;
+                    case 'pipe':
+                        const pipeGeometry = new THREE.CylinderGeometry(0.5, 0.5, 3, 16);
+                        const pipeMaterial = new THREE.MeshStandardMaterial({ color: 0x4682B4 });
+                        mesh = new THREE.Mesh(pipeGeometry, pipeMaterial);
+                        mesh.position.copy(position);
+                        mesh.rotation.z = Math.PI / 2;
+                        mesh.rotation.y = this.placingObjectRotation;
+                        mesh.castShadow = true;
+                        mesh.receiveShadow = true;
+                        mesh.userData.type = 'pipe';
+                        break;
+                    case 'funnel':
+                        const funnelGroup = new THREE.Group();
+                        funnelGroup.position.copy(position);
+                        funnelGroup.rotation.y = this.placingObjectRotation;
+                        const topGeometry = new THREE.CylinderGeometry(1.5, 0.5, 2, 16);
+                        const funnelMaterial = new THREE.MeshStandardMaterial({ color: 0x4682B4, transparent: true, opacity: 0.8 });
+                        const top = new THREE.Mesh(topGeometry, funnelMaterial);
+                        top.castShadow = true;
+                        funnelGroup.add(top);
+                        const bottomGeometry = new THREE.CylinderGeometry(0.5, 0.5, 0.5, 16);
+                        const bottom = new THREE.Mesh(bottomGeometry, funnelMaterial);
+                        bottom.position.y = -1.25;
+                        bottom.castShadow = true;
+                        funnelGroup.add(bottom);
+                        mesh = funnelGroup;
+                        mesh.userData.type = 'funnel';
+                        break;
+                    case 'fan':
+                        const fanGroup = new THREE.Group();
+                        fanGroup.position.copy(position);
+                        fanGroup.rotation.y = this.placingObjectRotation;
+                        const baseGeometry = new THREE.CylinderGeometry(0.5, 0.7, 0.5, 16);
+                        const baseMaterial = new THREE.MeshStandardMaterial({ color: 0x4682B4 });
+                        const base = new THREE.Mesh(baseGeometry, baseMaterial);
+                        base.position.y = -0.5;
+                        base.castShadow = true;
+                        fanGroup.add(base);
+                        const headGeometry = new THREE.CylinderGeometry(1, 1, 0.3, 16);
+                        const headMaterial = new THREE.MeshStandardMaterial({ color: 0x4682B4 });
+                        const head = new THREE.Mesh(headGeometry, headMaterial);
+                        head.rotation.x = Math.PI / 2;
+                        head.castShadow = true;
+                        fanGroup.add(head);
+                        const bladeGeometry = new THREE.BoxGeometry(0.2, 0.8, 0.1);
+                        const bladeMaterial = new THREE.MeshStandardMaterial({ color: 0x4682B4 });
+                        const blades = new THREE.Group();
+                        for (let i = 0; i < 4; i++) {
+                            const blade = new THREE.Mesh(bladeGeometry, bladeMaterial);
+                            blade.position.y = 0.5;
+                            blade.rotation.z = (i / 4) * Math.PI * 2;
+                            blade.castShadow = true;
+                            blades.add(blade);
+                        }
+                        blades.position.z = 0.2;
+                        fanGroup.add(blades);
+                        mesh = fanGroup;
+                        mesh.userData.type = 'fan';
+                        mesh.userData.blades = blades;
+                        mesh.userData.fanPower = 0.2;
+                        break;
+                }
+                if (mesh) {
+                    this.scene.add(mesh);
+                    this.placedObjects.push({ mesh: mesh, type: type });
+                    this.toolsLeft--;
+                    document.getElementById('tools-left').textContent = this.toolsLeft;
+                }
+            }
+
+            setupEventListeners() {
+                const toolItems = document.querySelectorAll('.tool-item');
+                toolItems.forEach(item => {
+                    item.addEventListener('click', () => {
+                        toolItems.forEach(i => i.classList.remove('selected'));
+                        item.classList.add('selected');
+                        this.selectedTool = item.dataset.tool;
+                        this.isDeleteMode = false;
+                        document.getElementById('delete-btn').textContent = 'Delete Mode';
+                        document.getElementById('delete-btn').classList.remove('btn-danger');
+                    });
+                });
+                document.getElementById('reset-btn').addEventListener('click', () => this.resetLevel());
+                document.getElementById('start-btn').addEventListener('click', () => this.toggleWaterFlow());
+                document.getElementById('next-level-btn').addEventListener('click', () => this.nextLevel());
+                document.getElementById('help-btn').addEventListener('click', () => this.showHelpModal());
+                document.getElementById('welcome-btn').addEventListener('click', () => {
+                    document.getElementById('welcome-modal').classList.remove('active');
+                });
+                document.getElementById('help-close-btn').addEventListener('click', () => {
+                    document.getElementById('help-modal').classList.remove('active');
+                });
+                document.getElementById('delete-btn').addEventListener('click', () => this.toggleDeleteMode());
+                document.getElementById('camera-rotate').addEventListener('click', () => {
+                    this.cameraRotating = !this.cameraRotating;
+                });
+                document.getElementById('camera-zoom-in').addEventListener('click', () => {
+                    this.cameraDistance = Math.max(5, this.cameraDistance - 2);
+                    this.updateCameraPosition();
+                });
+                document.getElementById('camera-zoom-out').addEventListener('click', () => {
+                    this.cameraDistance = Math.min(30, this.cameraDistance + 2);
+                    this.updateCameraPosition();
+                });
+                const canvas = document.getElementById('canvas');
+                canvas.addEventListener('mousedown', (e) => {
+                    if (e.button === 0) {
+                        this.onMouseDown(e);
+                    } else if (e.button === 2) {
+                        this.cameraRotating = true;
+                        this.cameraRotateStartX = e.clientX;
+                        this.cameraRotateStartY = e.clientY;
+                    }
+                });
+                canvas.addEventListener('mousemove', (e) => {
+                    this.mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    this.mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                    if (this.cameraRotating) {
+                        const deltaX = e.clientX - this.cameraRotateStartX;
+                        const deltaY = e.clientY - this.cameraRotateStartY;
+                        this.rotateCamera(deltaX * this.cameraRotationSpeed, deltaY * this.cameraRotationSpeed);
+                        this.cameraRotateStartX = e.clientX;
+                        this.cameraRotateStartY = e.clientY;
+                    }
+                    if (this.selectedTool && !this.isDeleteMode) {
+                        this.updateGhostObject();
+                    }
+                });
+                canvas.addEventListener('mouseup', (e) => {
+                    if (e.button === 2) {
+                        this.cameraRotating = false;
+                    }
+                });
+                canvas.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    this.cameraDistance += e.deltaY * 0.01;
+                    this.cameraDistance = Math.max(5, Math.min(30, this.cameraDistance));
+                    this.updateCameraPosition();
+                });
+                canvas.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                });
+                window.addEventListener('keydown', (e) => {
+                    if (e.key === 'r' || e.key === 'R') {
+                        this.rotatePlacingObject();
+                    }
+                });
+            }
+
+            onMouseDown(event) {
+                this.mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+                this.mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+                const intersects = this.raycaster.intersectObjects(this.scene.children, true);
+                if (intersects.length > 0) {
+                    const intersect = intersects[0];
+                    if (this.isDeleteMode) {
+                        this.deleteObject(intersect.object);
+                        return;
+                    }
+                    if (intersect.object.userData.type === 'source' || intersect.object.userData.type === 'target') {
+                        return;
+                    }
+                    const position = new THREE.Vector3().copy(intersect.point);
+                    position.x = Math.round(position.x);
+                    position.z = Math.round(position.z);
+                    position.y = Math.round(position.y * 2) / 2;
+                    if (!this.isPositionOccupied(position)) {
+                        this.createTool(this.selectedTool, position);
+                    }
+                }
+            }
+
+            updateGhostObject() {
+                if (this.placingObject) {
+                    this.scene.remove(this.placingObject);
+                    this.placingObject = null;
+                }
+                this.raycaster.setFromCamera(this.mouse, this.camera);
+                const intersects = this.raycaster.intersectObjects(this.scene.children, true);
+                if (intersects.length > 0) {
+                    const intersect = intersects[0];
+                    if (intersect.object.userData.type === 'source' || intersect.object.userData.type === 'target') {
+                        return;
+                    }
+                    const position = new THREE.Vector3().copy(intersect.point);
+                    position.x = Math.round(position.x);
+                    position.z = Math.round(position.z);
+                    position.y = Math.round(position.y * 2) / 2;
+                    let geometry, material;
+                    switch (this.selectedTool) {
+                        case 'wall':
+                            geometry = new THREE.BoxGeometry(2, 2, 0.5);
+                            material = new THREE.MeshStandardMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.5 });
+                            this.placingObject = new THREE.Mesh(geometry, material);
+                            this.placingObject.position.copy(position);
+                            this.placingObject.rotation.y = this.placingObjectRotation;
+                            break;
+                        case 'ramp':
+                            geometry = new THREE.BoxGeometry(3, 0.5, 2);
+                            material = new THREE.MeshStandardMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.5 });
+                            this.placingObject = new THREE.Mesh(geometry, material);
+                            this.placingObject.position.copy(position);
+                            this.placingObject.rotation.y = this.placingObjectRotation;
+                            this.placingObject.rotation.x = Math.PI / 12;
+                            break;
+                        case 'pipe':
+                            geometry = new THREE.CylinderGeometry(0.5, 0.5, 3, 16);
+                            material = new THREE.MeshStandardMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.5 });
+                            this.placingObject = new THREE.Mesh(geometry, material);
+                            this.placingObject.position.copy(position);
+                            this.placingObject.rotation.z = Math.PI / 2;
+                            this.placingObject.rotation.y = this.placingObjectRotation;
+                            break;
+                        case 'funnel':
+                            geometry = new THREE.CylinderGeometry(1.5, 0.5, 2, 16);
+                            material = new THREE.MeshStandardMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.5 });
+                            this.placingObject = new THREE.Mesh(geometry, material);
+                            this.placingObject.position.copy(position);
+                            this.placingObject.rotation.y = this.placingObjectRotation;
+                            break;
+                        case 'fan':
+                            geometry = new THREE.CylinderGeometry(1, 1, 1, 16);
+                            material = new THREE.MeshStandardMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.5 });
+                            this.placingObject = new THREE.Mesh(geometry, material);
+                            this.placingObject.position.copy(position);
+                            this.placingObject.rotation.y = this.placingObjectRotation;
+                            break;
+                    }
+                    if (this.placingObject) {
+                        this.scene.add(this.placingObject);
+                    }
+                }
+            }
+
+            rotatePlacingObject() {
+                this.placingObjectRotation += Math.PI / 4;
+                if (this.placingObjectRotation >= Math.PI * 2) {
+                    this.placingObjectRotation = 0;
+                }
+                if (this.placingObject) {
+                    this.placingObject.rotation.y = this.placingObjectRotation;
+                }
+                this.showTooltip("Rotated tool", window.innerWidth / 2, window.innerHeight / 2);
+            }
+
+            isPositionOccupied(position) {
+                for (const obj of this.placedObjects) {
+                    if (obj.mesh && obj.mesh.position.distanceTo(position) < 1) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            deleteObject(object) {
+                let objectToDelete = null;
+                let objectIndex = -1;
+                for (let i = 0; i < this.placedObjects.length; i++) {
+                    const placedObj = this.placedObjects[i];
+                    if (placedObj.mesh === object || (placedObj.mesh && placedObj.mesh.children && placedObj.mesh.children.includes(object))) {
+                        objectToDelete = placedObj;
+                        objectIndex = i;
+                        break;
+                    }
+                }
+                if (objectToDelete && objectToDelete.type !== 'target' && objectToDelete.type !== 'source' && objectToDelete.type !== 'obstacle' && objectToDelete.type !== 'gap' && objectToDelete.type !== 'block' && objectToDelete.type !== 'wall') {
+                    if (objectToDelete.mesh) this.scene.remove(objectToDelete.mesh);
+                    this.placedObjects.splice(objectIndex, 1);
+                    this.toolsLeft++;
+                    document.getElementById('tools-left').textContent = this.toolsLeft;
+                    this.showTooltip("Object deleted", window.innerWidth / 2, window.innerHeight / 2);
+                }
+            }
+
+            toggleDeleteMode() {
+                this.isDeleteMode = !this.isDeleteMode;
+                const deleteBtn = document.getElementById('delete-btn');
+                if (this.isDeleteMode) {
+                    deleteBtn.textContent = 'Cancel Delete';
+                    deleteBtn.classList.add('btn-danger');
+                    if (this.placingObject) {
+                        this.scene.remove(this.placingObject);
+                        this.placingObject = null;
+                    }
+                    this.showTooltip("Delete mode active - click on objects to remove them", deleteBtn.getBoundingClientRect().right, deleteBtn.getBoundingClientRect().top);
+                } else {
+                    deleteBtn.textContent = 'Delete Mode';
+                    deleteBtn.classList.remove('btn-danger');
+                }
+            }
+
+            toggleWaterFlow() {
+                this.isPlaying = !this.isPlaying;
+                const startBtn = document.getElementById('start-btn');
+                if (this.isPlaying) {
+                    startBtn.textContent = 'Stop Flow';
+                    if (this.placingObject) {
+                        this.scene.remove(this.placingObject);
+                        this.placingObject = null;
+                    }
+                } else {
+                    startBtn.textContent = 'Start Flow';
+                    this.waterParticles.forEach(particle => {
+                        this.scene.remove(particle.mesh);
+                    });
+                    this.waterParticles = [];
+                    document.getElementById('water-progress').style.width = '0%';
+                }
+            }
+
+            resetLevel() {
+                this.isPlaying = false;
+                document.getElementById('start-btn').textContent = 'Start Flow';
+                this.waterParticles.forEach(particle => {
+                    this.scene.remove(particle.mesh);
+                });
+                this.waterParticles = [];
+                const objectsToRemove = [];
+                for (let i = 0; i < this.placedObjects.length; i++) {
+                    const obj = this.placedObjects[i];
+                    if (obj.type !== 'target' && obj.type !== 'source' && obj.type !== 'obstacle' && obj.type !== 'gap' && obj.type !== 'block' && obj.type !== 'wall') {
+                        objectsToRemove.push(i);
+                        if (obj.mesh) this.scene.remove(obj.mesh);
+                    }
+                }
+                for (let i = objectsToRemove.length - 1; i >= 0; i--) {
+                    this.placedObjects.splice(objectsToRemove[i], 1);
+                }
+                const level = this.levels[this.currentLevel - 1];
+                this.toolsLeft = level.toolsAllowed;
+                document.getElementById('tools-left').textContent = this.toolsLeft;
+                this.waterProgress = 0;
+                document.getElementById('water-progress').style.width = '0%';
+                this.levelComplete = false;
+                if (this.targetContainer) {
+                    this.targetContainer.userData.waterFilled = 0;
+                }
+                if (this.targetWaterLevel) {
+                    this.targetWaterLevel.position.y = this.targetContainer.position.y - 0.9;
+                    this.targetWaterLevel.scale.y = 0.1;
+                }
+            }
+
+            nextLevel() {
+                if (this.currentLevel < this.levels.length) {
+                    this.currentLevel++;
+                    document.querySelectorAll('.level-btn').forEach(btn => {
+                        btn.classList.remove('active');
+                        if (parseInt(btn.dataset.level) === this.currentLevel) {
+                            btn.classList.add('active');
+                        }
+                    });
+                    this.loadLevel(this.currentLevel);
+                    document.getElementById('level-complete-modal').classList.remove('active');
+                } else {
+                    alert("Congratulations! You've completed all levels!");
+                    document.getElementById('level-complete-modal').classList.remove('active');
+                }
+            }
+
+            calculateStars() {
+                const level = this.levels[this.currentLevel - 1];
+                const toolsUsed = level.toolsAllowed - this.toolsLeft;
+                const toolsPercentage = (this.toolsLeft / level.toolsAllowed) * 100;
+                let stars = 1;
+                if (toolsPercentage >= 30) stars = 2;
+                if (toolsPercentage >= 60) stars = 3;
+                return stars;
+            }
+
+            showLevelCompleteModal() {
+                const stars = this.calculateStars();
+                const levelStats = document.getElementById('level-stats');
+                const starElements = document.querySelectorAll('.star');
+                starElements.forEach((star, index) => {
+                    if (index < stars) {
+                        star.classList.add('filled');
+                    } else {
+                        star.classList.remove('filled');
+                    }
+                });
+                const level = this.levels[this.currentLevel - 1];
+                levelStats.textContent = `You used ${level.toolsAllowed - this.toolsLeft} out of ${level.toolsAllowed} tools.`;
+                this.levelStars[this.currentLevel] = stars;
+                document.getElementById('level-complete-modal').classList.add('active');
+            }
+
+            showHelpModal() {
+                document.getElementById('help-modal').classList.add('active');
+            }
+
+            showTooltip(text, x, y) {
+                const tooltip = document.getElementById('tooltip');
+                tooltip.textContent = text;
+                tooltip.style.left = `${x}px`;
+                tooltip.style.top = `${y}px`;
+                tooltip.style.opacity = '1';
+                setTimeout(() => {
+                    tooltip.style.opacity = '0';
+                }, 2000);
+            }
+
+            rotateCamera(deltaX, deltaY) {
+                const radius = this.cameraDistance;
+                const offset = new THREE.Vector3().subVectors(this.camera.position, this.cameraTarget);
+                const spherical = new THREE.Spherical().setFromVector3(offset);
+                spherical.theta += deltaX;
+                spherical.phi = Math.max(0.1, Math.min(Math.PI - 0.1, spherical.phi + deltaY));
+                spherical.radius = radius;
+                offset.setFromSpherical(spherical);
+                this.camera.position.copy(this.cameraTarget).add(offset);
+                this.camera.lookAt(this.cameraTarget);
+            }
+
+            updateCameraPosition() {
+                const direction = new THREE.Vector3();
+                this.camera.getWorldDirection(direction);
+                direction.multiplyScalar(-this.cameraDistance);
+                this.camera.position.copy(this.cameraTarget).add(direction);
+            }
+
+            updateWaterPhysics() {
+                if (this.isPlaying && this.waterParticles.length < 100) {
+                    if (Math.random() < 0.1) {
+                        this.createWaterParticle();
+                    }
+                }
+                for (let i = this.waterParticles.length - 1; i >= 0; i--) {
+                    const particle = this.waterParticles[i];
+                    particle.mesh.userData.velocity.y -= 0.01;
+                    particle.mesh.position.x += particle.mesh.userData.velocity.x;
+                    particle.mesh.position.y += particle.mesh.userData.velocity.y;
+                    particle.mesh.position.z += particle.mesh.userData.velocity.z;
+                    if (particle.mesh.position.y < 0) {
+                        particle.mesh.position.y = 0;
+                        particle.mesh.userData.velocity.y *= -0.5;
+                        particle.mesh.userData.velocity.x *= 0.9;
+                        particle.mesh.userData.velocity.z *= 0.9;
+                    }
+                    this.placedObjects.forEach(obj => {
+                        if (obj.mesh) {
+                            const distance = particle.mesh.position.distanceTo(obj.mesh.position);
+                            if (distance < 1.5) {
+                                if (obj.type === 'wall') {
+                                    const normal = new THREE.Vector3(Math.sin(obj.mesh.rotation.y), 0, Math.cos(obj.mesh.rotation.y));
+                                    const dot = particle.mesh.userData.velocity.dot(normal);
+                                    particle.mesh.userData.velocity.x -= 2 * dot * normal.x;
+                                    particle.mesh.userData.velocity.z -= 2 * dot * normal.z;
+                                    particle.mesh.position.x += normal.x * 0.1;
+                                    particle.mesh.position.z += normal.z * 0.1;
+                                } else if (obj.type === 'ramp') {
+                                    const rampDirection = new THREE.Vector3(Math.sin(obj.mesh.rotation.y), 0.2, Math.cos(obj.mesh.rotation.y));
+                                    particle.mesh.userData.velocity.x += rampDirection.x * 0.05;
+                                    particle.mesh.userData.velocity.y += rampDirection.y * 0.05;
+                                    particle.mesh.userData.velocity.z += rampDirection.z * 0.05;
+                                } else if (obj.type === 'pipe') {
+                                    const pipeDirection = new THREE.Vector3(Math.sin(obj.mesh.rotation.y), 0, Math.cos(obj.mesh.rotation.y));
+                                    particle.mesh.userData.velocity.x = pipeDirection.x * 0.1;
+                                    particle.mesh.userData.velocity.z = pipeDirection.z * 0.1;
+                                } else if (obj.type === 'funnel') {
+                                    const center = new THREE.Vector3(obj.mesh.position.x, obj.mesh.position.y - 1, obj.mesh.position.z);
+                                    const direction = new THREE.Vector3().subVectors(center, particle.mesh.position).normalize();
+                                    particle.mesh.userData.velocity.x += direction.x * 0.02;
+                                    particle.mesh.userData.velocity.z += direction.z * 0.02;
+                                } else if (obj.type === 'fan') {
+                                    const fanDirection = new THREE.Vector3(Math.sin(obj.mesh.rotation.y), 0, Math.cos(obj.mesh.rotation.y));
+                                    particle.mesh.userData.velocity.x += fanDirection.x * obj.mesh.userData.fanPower;
+                                    particle.mesh.userData.velocity.z += fanDirection.z * obj.mesh.userData.fanPower;
+                                } else if (obj.type === 'gap') {
+                                    particle.mesh.userData.velocity.y -= 0.05;
+                                }
+                            }
+                        }
+                    });
+                    if (this.targetContainer && !particle.inTarget) {
+                        const distance = particle.mesh.position.distanceTo(this.targetContainer.position);
+                        if (distance < 1.5) {
+                            particle.inTarget = true;
+                            this.targetContainer.userData.waterFilled++;
+                            if (this.targetWaterLevel) {
+                                const fillRatio = this.targetContainer.userData.waterFilled / this.targetContainer.userData.waterCapacity;
+                                this.targetWaterLevel.position.y = this.targetContainer.position.y - 0.9 + fillRatio * 1.8;
+                                this.targetWaterLevel.scale.y = fillRatio * 18;
+                            }
+                            this.waterProgress = (this.targetContainer.userData.waterFilled / this.targetContainer.userData.waterCapacity) * 100;
+                            document.getElementById('water-progress').style.width = `${this.waterProgress}%`;
+                            if (this.targetContainer.userData.waterFilled >= this.targetContainer.userData.waterCapacity && !this.levelComplete) {
+                                this.levelComplete = true;
+                                this.showLevelCompleteModal();
+                            }
+                        }
+                    }
+                    particle.age += this.clock.getDelta();
+                    if (particle.age > 10 || particle.mesh.position.y < -10) {
+                        this.scene.remove(particle.mesh);
+                        this.waterParticles.splice(i, 1);
+                    }
+                }
+                this.placedObjects.forEach(obj => {
+                    if (obj.type === 'fan' && obj.mesh && obj.mesh.userData.blades) {
+                        obj.mesh.userData.blades.rotation.z += 0.1;
+                    }
+                });
+            }
+
+            animate() {
+                requestAnimationFrame(() => this.animate());
+                this.updateWaterPhysics();
+                if (this.cameraRotating) {
+                    this.rotateCamera(0.01, 0);
+                }
+                this.renderer.render(this.scene, this.camera);
+            }
+        }
+
+        window.addEventListener('load', () => {
+            const game = new SimpleWaterPuzzle();
+        });
+    </script>
+    <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'96792488736fd055',t:'MTc1MzkyMzQ1Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+</body>
+</html>

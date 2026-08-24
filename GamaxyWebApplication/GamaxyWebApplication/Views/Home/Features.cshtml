@@ -1,0 +1,135 @@
+﻿@{
+    ViewData["Title"] = "Gamaxy Features Dashboard";
+}
+
+<div class="container mt-5">
+    <!-- Gradient Heading -->
+    <h1 class="text-center mb-5" style="
+        background: linear-gradient(90deg, #008dff 0%, #D400FF 50%, #008dff 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;">
+        Gamaxy Features Dashboard
+    </h1>
+
+    <!-- Tabs Navigation -->
+    <ul class="nav nav-tabs mb-4" id="featuresTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="user-tab" data-bs-toggle="tab" data-bs-target="#user" type="button" role="tab">User</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="gamer-tab" data-bs-toggle="tab" data-bs-target="#gamer" type="button" role="tab">Gamer/Launcher</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">Admin</button>
+        </li>
+    </ul>
+
+    <!-- Tabs Content -->
+    <div class="tab-content" id="featuresTabContent">
+        <!-- User Tab -->
+        <div class="tab-pane fade show active" id="user" role="tabpanel">
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                <div class="col">
+                    <a href="/User/Dashboard" class="text-decoration-none text-dark">
+                        <div class="card h-100 shadow-sm hover-scale card-gradient text-center">
+                            <i class="fas fa-tachometer-alt fa-3x mb-3"></i>
+                            <h5 class="card-title">User Dashboard</h5>
+                        </div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="/User/Profile" class="text-decoration-none text-dark">
+                        <div class="card h-100 shadow-sm hover-scale card-gradient text-center">
+                            <i class="fas fa-user fa-3x mb-3"></i>
+                            <h5 class="card-title">User Profile</h5>
+                        </div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="/Games/Index" class="text-decoration-none text-dark">
+                        <div class="card h-100 shadow-sm hover-scale card-gradient text-center">
+                            <i class="fas fa-gamepad fa-3x mb-3"></i>
+                            <h5 class="card-title">Games & Premium Games</h5>
+                        </div>
+                    </a>
+                </div>
+                <!-- Add all other User pages/cards similarly -->
+            </div>
+        </div>
+
+        <!-- Gamer / Launcher Tab -->
+        <div class="tab-pane fade" id="gamer" role="tabpanel">
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                <div class="col">
+                    <a href="/Gamer/UploadGame" class="text-decoration-none text-dark">
+                        <div class="card h-100 shadow-sm hover-scale card-gradient text-center">
+                            <i class="fas fa-upload fa-3x mb-3"></i>
+                            <h5 class="card-title">Upload Games</h5>
+                        </div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="/Gamer/LaunchingHistory" class="text-decoration-none text-dark">
+                        <div class="card h-100 shadow-sm hover-scale card-gradient text-center">
+                            <i class="fas fa-history fa-3x mb-3"></i>
+                            <h5 class="card-title">Launching History</h5>
+                        </div>
+                    </a>
+                </div>
+                <!-- Add all other Gamer/Launcher pages/cards similarly -->
+            </div>
+        </div>
+
+        <!-- Admin Tab -->
+        <div class="tab-pane fade" id="admin" role="tabpanel">
+            <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                <div class="col">
+                    <a href="/Admin/Gamers" class="text-decoration-none text-dark">
+                        <div class="card h-100 shadow-sm hover-scale card-gradient text-center">
+                            <i class="fas fa-users fa-3x mb-3"></i>
+                            <h5 class="card-title">Gamer List</h5>
+                        </div>
+                    </a>
+                </div>
+                <div class="col">
+                    <a href="/Admin/Users" class="text-decoration-none text-dark">
+                        <div class="card h-100 shadow-sm hover-scale card-gradient text-center">
+                            <i class="fas fa-user-friends fa-3x mb-3"></i>
+                            <h5 class="card-title">User List</h5>
+                        </div>
+                    </a>
+                </div>
+                <!-- Add all other Admin pages/cards similarly -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Card hover and gradient */
+    .hover-scale {
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+        .hover-scale:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(212,0,255,0.3);
+        }
+
+    .card-gradient {
+        border-top: 3px solid;
+        border-image-slice: 1;
+        border-image-source: linear-gradient(90deg, #008dff 0%, #D400FF 50%, #008dff 100%);
+    }
+
+    /* Gradient for active tab */
+    .nav-tabs .nav-link.active {
+        background: linear-gradient(90deg, #008dff 0%, #D400FF 50%, #008dff 100%);
+        color: white;
+        border: none;
+        border-radius: 0.25rem;
+    }
+</style>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>

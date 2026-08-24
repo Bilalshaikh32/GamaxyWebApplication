@@ -1,0 +1,227 @@
+﻿:root {
+    --success: #00ffcc;
+    --warning: #ffcc00;
+    --light: #f1f1f1;
+    --shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    --transition: all 0.3s ease;
+}
+
+body {
+    margin: 0;
+    overflow-x: hidden;
+    font-family: 'Orbitron', sans-serif;
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    color: var(--light);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.game-page {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1rem;
+}
+
+.header-section {
+    text-align: center;
+    margin-bottom: 1rem;
+}
+
+    .header-section h2 {
+        font-size: clamp(1.5rem, 5vw, 2.5rem);
+        font-weight: 700;
+        color: var(--success);
+        text-shadow: 0 0 10px rgba(0, 255, 204, 0.5);
+    }
+
+.game-container-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    flex: 1;
+}
+
+canvas {
+    max-width: 800px;
+    max-height: 600px;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    border: 2px solid var(--success);
+    border-radius: 10px;
+    box-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
+    background: rgba(30, 41, 59, 0.8);
+    backdrop-filter: blur(5px);
+}
+
+#counter {
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    font-weight: 700;
+    color: var(--warning);
+    text-shadow: 0 0 8px rgba(255, 204, 0, 0.5);
+    margin: 1rem 0;
+}
+
+#controlls {
+    margin: 1rem 0;
+}
+
+    #controlls button {
+        background: linear-gradient(to right, var(--success), #00ccff);
+        color: #000;
+        border: none;
+        border-radius: 8px;
+        width: 50px;
+        height: 50px;
+        margin: 0.5rem;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+
+        #controlls button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
+        }
+
+    #controlls svg {
+        fill: none;
+        stroke: #000;
+        stroke-width: 1;
+    }
+
+#end {
+    margin: 1rem 0;
+}
+
+#retry {
+    background: linear-gradient(to right, var(--success), #00ccff);
+    color: #000;
+    border: none;
+    border-radius: 30px;
+    padding: 0.8rem 2rem;
+    font-size: clamp(0.9rem, 3vw, 1rem);
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+    #retry:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
+    }
+
+#end[style*="visibility: hidden"] {
+    visibility: hidden !important;
+}
+
+.rating-section {
+    margin: 1rem auto;
+    max-width: 500px;
+    background: rgba(0, 0, 0, 0.8);
+    backdrop-filter: blur(5px);
+    border: 2px solid var(--success);
+    border-radius: 10px;
+    padding: 1.5rem;
+    text-align: center;
+    box-shadow: var(--shadow);
+}
+
+.rating-title {
+    font-size: clamp(1.2rem, 4vw, 1.5rem);
+    font-weight: 700;
+    color: var(--success);
+    text-shadow: 0 0 8px rgba(0, 255, 204, 0.5);
+    margin-bottom: 1rem;
+}
+
+.rating-average, .rating-user, .rating-login {
+    font-size: clamp(0.9rem, 3vw, 1rem);
+    color: var(--light);
+    margin-bottom: 0.5rem;
+}
+
+    .rating-login a {
+        color: var(--success);
+        text-decoration: none;
+        transition: var(--transition);
+    }
+
+        .rating-login a:hover {
+            text-decoration: underline;
+        }
+
+.star-rating {
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 1rem;
+    direction: rtl;
+}
+
+    .star-rating input[type="radio"] {
+        display: none;
+    }
+
+    .star-rating label {
+        font-size: clamp(1.2rem, 4vw, 1.5rem);
+        color: #555;
+        cursor: pointer;
+        transition: var(--transition);
+    }
+
+        .star-rating input[type="radio"]:checked ~ label,
+        .star-rating label:hover,
+        .star-rating label:hover ~ label {
+            color: var(--warning);
+            text-shadow: 0 0 8px var(--warning);
+        }
+
+.btn-rate {
+    background: linear-gradient(to right, var(--success), #00ccff);
+    color: #000;
+    border: none;
+    border-radius: 30px;
+    padding: 0.8rem 2rem;
+    font-weight: bold;
+    cursor: pointer;
+    transition: var(--transition);
+    font-size: clamp(0.8rem, 3vw, 0.9rem);
+}
+
+    .btn-rate:hover {
+        transform: scale(1.05);
+        box-shadow: 0 0 15px rgba(0, 255, 204, 0.5);
+    }
+
+@media (max-width: 768px) {
+    canvas {
+        max-height: 400px;
+    }
+
+    .rating-section {
+        padding: 1rem;
+        margin: 0.5rem auto;
+    }
+
+    #counter {
+        font-size: clamp(1.2rem, 4vw, 1.5rem);
+    }
+
+    #controlls button {
+        width: 40px;
+        height: 40px;
+        margin: 0.3rem;
+    }
+
+    #retry {
+        padding: 0.6rem 1.5rem;
+        font-size: clamp(0.8rem, 3vw, 0.9rem);
+    }
+}

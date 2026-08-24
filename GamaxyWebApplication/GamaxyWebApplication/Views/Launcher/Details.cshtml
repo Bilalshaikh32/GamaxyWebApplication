@@ -1,0 +1,29 @@
+﻿@model Game
+@{
+    ViewData["Title"] = Model.Title;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+</head>
+<body>
+    <div style="height:100px;"></div>
+    <div class="container">
+
+        <!-- Game Frame -->
+        <div id="play-section">
+            <iframe src="@Model.FilePath"
+                    width="100%"
+                    height="600px"
+                    style="border: none; background-color: black;">
+                Your browser doesn't support embedded games.
+            </iframe>
+        </div>
+    </div>
+
+    <!-- Font Awesome -->
+    <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+</body>
+</html>

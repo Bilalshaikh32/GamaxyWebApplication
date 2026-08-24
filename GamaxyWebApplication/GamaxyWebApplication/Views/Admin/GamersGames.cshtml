@@ -1,0 +1,103 @@
+﻿@model List<Game>
+@{
+    ViewData["Title"] = "All Gamers";
+    Layout = "Admin_layout";
+}
+
+<style>
+    body {
+        background: linear-gradient(-45deg, #008dff, #D400FF, #008dff, #D400FF);
+        background-size: 400% 400%;
+        animation: neonGradient 8s ease infinite;
+        font-family: 'Segoe UI', sans-serif;
+        color: white;
+    }
+
+    @@keyframes neonGradient {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    .table-container {
+        margin: 50px auto;
+        width: 95%;
+        background: rgba(0,0,0,0.75);
+        backdrop-filter: blur(8px);
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 0 20px rgba(0, 141, 255, 0.8), 0 0 30px rgba(212, 0, 255, 0.6);
+    }
+
+    .table {
+        color: white;
+        text-align: center;
+    }
+
+        .table th {
+            background: linear-gradient(to right, #008dff, #D400FF);
+            border: none;
+            color: white;
+            text-transform: uppercase;
+        }
+
+        .table td {
+            background-color: rgba(255,255,255,0.05);
+            vertical-align: middle;
+        }
+
+    .delete-btn {
+        background: linear-gradient(to right, #ff0000, #ff4d4d);
+        border: none;
+        padding: 5px 12px;
+        color: white;
+        border-radius: 5px;
+        transition: transform 0.2s ease;
+    }
+
+        .delete-btn:hover {
+            transform: scale(1.05);
+        }
+</style>
+<div class="table-container">
+    <h2 class="text-center">All Games Request</h2>
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Uploaded By</th>
+            <th>Uploaded On</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var game in Model)
+        {
+            <tr>
+                <td>@game.Title</td>
+                <td>@game.Category?.CategoryName</td>
+                <td>@game.UploadedBy</td>
+
+                <td>@game.UploadedDate.ToString("dd/MM/yyyy")</td>
+                <td>
+                    <form method="post" asp-action="ApproveGame" asp-route-id="@game.GameId" style="display:inline">
+                        <button type="submit" class="btn btn-success btn-sm">Approve</button>
+                    </form>
+                    <form method="post" asp-action="RejectGame" asp-route-id="@game.GameId" style="display:inline">
+                        <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+</div>

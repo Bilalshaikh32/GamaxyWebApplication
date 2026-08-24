@@ -1,0 +1,890 @@
+﻿@model GamaxyWebApplication.Models.GameRatingViewModel
+@{
+    ViewData["Title"] = "Candy Drop";
+    Layout = "_layout3";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Candy Drop - 3D Physics Puzzle</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700&family=Arial+Rounded+MT+Bold&display=swap" rel="stylesheet">
+    <link href="~/css/CutTheRope.css" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/cannon@0.6.2/build/cannon.min.js"></script>
+</head>
+<body style="background-color:  #0a0a1e;">
+    <div class="container py-4">
+        <div class="game-page">
+            <div class="header-section">
+                <h1 class="game-title">CANDY DROP</h1>
+                <div class="game-subtitle">CUT THE ROPE PUZZLE</div>
+            </div>
+
+            <div class="game-container-wrapper">
+                <div class="game-container">
+                    <div id="game-container"></div>
+                    <div class="game-ui">
+                        <div class="score-display">
+                            <span>Score: </span>
+                            <span id="score">0</span>
+                        </div>
+                        <div class="level-display">
+                            <span>Level: </span>
+                            <span id="level">1</span>
+                        </div>
+                        <div class="instructions">
+                            Swipe across ropes to cut them! Guide the candy to the monster.
+                        </div>
+                        <div class="bottom-ui">
+                            <button id="restart-button" class="btn">Restart Level</button>
+                        </div>
+                        <div id="level-complete" class="level-complete hidden">
+                            <h2>Level Complete!</h2>
+                            <div class="stars-container">
+                                <span class="star">★</span>
+                                <span class="star">★</span>
+                                <span class="star">★</span>
+                            </div>
+                            <p>Score: <span id="level-score">0</span></p>
+                            <div class="button-group">
+                                <button id="retry-level" class="btn">Retry</button>
+                                <button id="next-level" class="btn btn-success">Next Level</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <p>Swipe across ropes to cut them • Click or tap bubbles to pop them</p>
+            </div>
+
+            <div class="mobile-controls">
+                <div class="mobile-btn" id="mobileRestartBtn">🔄</div>
+            </div>
+
+            <div class="rating-section">
+                <h2 class="rating-title">@Model.GameName</h2>
+                <p class="rating-average">Average Rating: @Model.AverageRating.ToString("F1")</p>
+                @if (Model.UserId.HasValue)
+                {
+                    <p class="rating-user">Your Rating: @(Model.ExistingRating > 0 ? Model.ExistingRating.ToString() : "Not rated yet")</p>
+                    <form id="ratingForm" method="post" asp-action="RateGame">
+                        <input type="hidden" name="gameName" value="@Model.GameName" />
+                        <div class="star-rating">
+                            <input type="radio" id="star5" name="rating" value="5" /><label for="star5">★</label>
+                            <input type="radio" id="star4" name="rating" value="4" /><label for="star4">★</label>
+                            <input type="radio" id="star3" name="rating" value="3" /><label for="star3">★</label>
+                            <input type="radio" id="star2" name="rating" value="2" /><label for="star2">★</label>
+                            <input type="radio" id="star1" name="rating" value="1" /><label for="star1">★</label>
+                        </div>
+                        <button type="submit" class="btn btn-rate">Submit Rating</button>
+                    </form>
+                }
+                else
+                {
+                    <p class="rating-login">Please <a asp-action="Login">login</a> to rate this game.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            $('#ratingForm').submit(function (e) {
+                e.preventDefault();
+                $.ajax({
+                    url: '@Url.Action("RateGame", "Home")',
+                    type: 'POST',
+                    data: $(this).serialize(),
+                    headers: {
+                        'RequestVerificationToken': $('input[name="__RequestVerificationToken"]').val()
+                    },
+                    success: function (response) {
+                        if (response.success) {
+                            alert(response.message);
+                            location.reload();
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function () {
+                        alert('An error occurred while submitting the rating.');
+                    }
+                });
+            });
+        });
+
+        // ===== GAME STATE =====
+        const gameState = {
+            score: 0,
+            currentLevel: 1,
+            maxLevels: 3,
+            gameActive: true,
+            candyDelivered: false,
+            ropesCut: 0,
+            timeElapsed: 0,
+            stars: 0,
+            lastMousePosition: { x: 0, y: 0 },
+            mouseVelocity: { x: 0, y: 0 },
+            mouseDown: false,
+            touchActive: false,
+            cutVelocityThreshold: 2.5,
+            instructionsVisible: true
+        };
+
+        // ===== PHYSICS SETTINGS =====
+        const physicsSettings = {
+            gravity: -9.82,
+            timeStep: 1/60,
+            candyMass: 1,
+            ropeTension: 10,
+            ropeSegments: 8,
+            bubbleForce: 15
+        };
+
+        // ===== GAME OBJECTS =====
+        let scene, camera, renderer, world;
+        let candy, monster, ropes = [], bubbles = [], fans = [];
+        let raycaster, mouse;
+        let clock = new THREE.Clock();
+        let gameContainer = document.getElementById('game-container');
+
+        // ===== INITIALIZE GAME =====
+        initGame();
+
+        function initGame() {
+            initScene();
+            initPhysics();
+            loadLevel(gameState.currentLevel);
+            setupEventListeners();
+            animate();
+            setTimeout(() => {
+                const instructions = document.querySelector('.instructions');
+                instructions.style.opacity = '0';
+                instructions.style.transition = 'opacity 1s';
+                gameState.instructionsVisible = false;
+            }, 5000);
+        }
+
+        function initScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x0a0a1e);
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(10, 20, 10);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 1024;
+            directionalLight.shadow.mapSize.height = 1024;
+            scene.add(directionalLight);
+            camera = new THREE.PerspectiveCamera(
+                60,
+                gameContainer.clientWidth / gameContainer.clientHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(0, 0, 15);
+            camera.lookAt(0, 0, 0);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(gameContainer.clientWidth, gameContainer.clientHeight);
+            renderer.shadowMap.enabled = true;
+            gameContainer.appendChild(renderer.domElement);
+            raycaster = new THREE.Raycaster();
+            mouse = new THREE.Vector2();
+        }
+
+        function initPhysics() {
+            world = new CANNON.World();
+            world.gravity.set(0, physicsSettings.gravity, 0);
+            world.broadphase = new CANNON.NaiveBroadphase();
+            world.solver.iterations = 10;
+        }
+
+        function loadLevel(levelNum) {
+            clearLevel();
+            gameState.candyDelivered = false;
+            gameState.ropesCut = 0;
+            gameState.timeElapsed = 0;
+            document.getElementById('level').textContent = levelNum;
+            switch(levelNum) {
+                case 1:
+                    createLevel1();
+                    break;
+                case 2:
+                    createLevel2();
+                    break;
+                case 3:
+                    createLevel3();
+                    break;
+                default:
+                    createLevel1();
+            }
+        }
+
+        function clearLevel() {
+            ropes.forEach(rope => {
+                rope.segments.forEach(segment => {
+                    scene.remove(segment.mesh);
+                    world.remove(segment.body);
+                });
+            });
+            ropes = [];
+            if (candy) {
+                scene.remove(candy.mesh);
+                world.remove(candy.body);
+                candy = null;
+            }
+            if (monster) {
+                scene.remove(monster.mesh);
+                monster = null;
+            }
+            bubbles.forEach(bubble => {
+                scene.remove(bubble.mesh);
+                world.remove(bubble.body);
+            });
+            bubbles = [];
+            fans.forEach(fan => {
+                scene.remove(fan.mesh);
+            });
+            fans = [];
+        }
+
+        function createLevel1() {
+            createBackground();
+            createMonster(0, -6, 0);
+            createCandy(0, 5, 0);
+            createRope(new THREE.Vector3(0, 8, 0), candy.body);
+            createBubble(3, 0, 0, 1.5);
+        }
+
+        function createLevel2() {
+            createBackground();
+            createMonster(4, -6, 0);
+            createCandy(-2, 5, 0);
+            createRope(new THREE.Vector3(-4, 8, 0), candy.body);
+            createRope(new THREE.Vector3(0, 8, 0), candy.body);
+            createBubble(2, 0, 0, 1.5);
+            createBubble(4, -3, 0, 1.5);
+            createFan(-4, 0, 0, Math.PI / 2);
+        }
+
+        function createLevel3() {
+            createBackground();
+            createMonster(-4, -6, 0);
+            createCandy(2, 5, 0);
+            createRope(new THREE.Vector3(0, 8, 0), candy.body);
+            createRope(new THREE.Vector3(4, 8, 0), candy.body);
+            createRope(new THREE.Vector3(2, 8, 0), candy.body);
+            createBubble(-2, 0, 0, 1.5);
+            createBubble(-4, -3, 0, 1.5);
+            createFan(4, 0, 0, -Math.PI / 2);
+            createFan(0, -4, 0, 0);
+        }
+
+        function createBackground() {
+            const platformGeometry = new THREE.BoxGeometry(20, 1, 5);
+            const platformMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
+            const platform = new THREE.Mesh(platformGeometry, platformMaterial);
+            platform.position.y = -8;
+            platform.receiveShadow = true;
+            scene.add(platform);
+            const platformShape = new CANNON.Box(new CANNON.Vec3(10, 0.5, 2.5));
+            const platformBody = new CANNON.Body({ mass: 0 });
+            platformBody.addShape(platformShape);
+            platformBody.position.set(0, -8, 0);
+            world.addBody(platformBody);
+            for (let i = 0; i < 5; i++) {
+                const cloudGeometry = new THREE.SphereGeometry(1 + Math.random(), 8, 8);
+                const cloudMaterial = new THREE.MeshLambertMaterial({ color: 0xFFFFFF });
+                const cloud = new THREE.Mesh(cloudGeometry, cloudMaterial);
+                cloud.position.set(
+                    (Math.random() - 0.5) * 20,
+                    8 + (Math.random() - 0.5) * 4,
+                    -5 - Math.random() * 5
+                );
+                scene.add(cloud);
+            }
+        }
+
+        function createCandy(x, y, z) {
+            const candyGeometry = new THREE.SphereGeometry(0.8, 16, 16);
+            const candyMaterial = new THREE.MeshPhongMaterial({
+                color: 0xFF4500,
+                shininess: 100
+            });
+            const candyMesh = new THREE.Mesh(candyGeometry, candyMaterial);
+            candyMesh.castShadow = true;
+            scene.add(candyMesh);
+            const candyShape = new CANNON.Sphere(0.8);
+            const candyBody = new CANNON.Body({
+                mass: physicsSettings.candyMass,
+                position: new CANNON.Vec3(x, y, z)
+            });
+            candyBody.addShape(candyShape);
+            world.addBody(candyBody);
+            candy = {
+                mesh: candyMesh,
+                body: candyBody
+            };
+            candyBody.addEventListener('collide', candyCollision);
+        }
+
+        function createMonster(x, y, z) {
+            const monsterGroup = new THREE.Group();
+            const bodyGeometry = new THREE.SphereGeometry(1.2, 16, 16);
+            const bodyMaterial = new THREE.MeshPhongMaterial({ color: 0x00AA00 });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            monsterGroup.add(body);
+            const eyeGeometry = new THREE.SphereGeometry(0.3, 12, 12);
+            const eyeMaterial = new THREE.MeshPhongMaterial({ color: 0xFFFFFF });
+            const leftEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            leftEye.position.set(-0.5, 0.5, 0.8);
+            monsterGroup.add(leftEye);
+            const rightEye = new THREE.Mesh(eyeGeometry, eyeMaterial);
+            rightEye.position.set(0.5, 0.5, 0.8);
+            monsterGroup.add(rightEye);
+            const pupilGeometry = new THREE.SphereGeometry(0.15, 8, 8);
+            const pupilMaterial = new THREE.MeshPhongMaterial({ color: 0x000000 });
+            const leftPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+            leftPupil.position.set(-0.5, 0.5, 1.1);
+            monsterGroup.add(leftPupil);
+            const rightPupil = new THREE.Mesh(pupilGeometry, pupilMaterial);
+            rightPupil.position.set(0.5, 0.5, 1.1);
+            monsterGroup.add(rightPupil);
+            const mouthGeometry = new THREE.SphereGeometry(0.5, 12, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+            const mouthMaterial = new THREE.MeshPhongMaterial({
+                color: 0xFF0000,
+                side: THREE.DoubleSide
+            });
+            const mouth = new THREE.Mesh(mouthGeometry, mouthMaterial);
+            mouth.position.set(0, 0, 0.8);
+            mouth.rotation.x = Math.PI;
+            monsterGroup.add(mouth);
+            monsterGroup.position.set(x, y, z);
+            scene.add(monsterGroup);
+            monster = {
+                mesh: monsterGroup,
+                mouthOpen: false,
+                eyeDirection: new THREE.Vector3(),
+                leftPupil: leftPupil,
+                rightPupil: rightPupil,
+                mouth: mouth,
+                originalPosition: new THREE.Vector3(x, y, z),
+                jumpHeight: 0
+            };
+        }
+
+        function createRope(startPoint, attachBody) {
+            const segments = [];
+            const segmentLength = 0.5;
+            const numSegments = physicsSettings.ropeSegments;
+            const constraints = [];
+            let prevBody = null;
+            for (let i = 0; i < numSegments; i++) {
+                const segmentGeometry = new THREE.CylinderGeometry(0.15, 0.15, segmentLength, 8);
+                const segmentMaterial = new THREE.MeshPhongMaterial({ color: 0x8B4513 });
+                const segmentMesh = new THREE.Mesh(segmentGeometry, segmentMaterial);
+                segmentMesh.castShadow = true;
+                scene.add(segmentMesh);
+                const segmentShape = new CANNON.Box(new CANNON.Vec3(0.15, segmentLength/2, 0.15));
+                const segmentBody = new CANNON.Body({
+                    mass: i === 0 ? 0 : 0.1,
+                    position: new CANNON.Vec3(
+                        startPoint.x,
+                        startPoint.y - i * segmentLength,
+                        startPoint.z
+                    )
+                });
+                segmentBody.addShape(segmentShape);
+                world.addBody(segmentBody);
+                segments.push({
+                    mesh: segmentMesh,
+                    body: segmentBody,
+                    index: i
+                });
+                if (prevBody) {
+                    const constraint = new CANNON.PointToPointConstraint(
+                        prevBody,
+                        new CANNON.Vec3(0, -segmentLength/2, 0),
+                        segmentBody,
+                        new CANNON.Vec3(0, segmentLength/2, 0),
+                        physicsSettings.ropeTension
+                    );
+                    world.addConstraint(constraint);
+                    constraints.push({
+                        constraint: constraint,
+                        bodyA: prevBody,
+                        bodyB: segmentBody,
+                        indexA: i-1,
+                        indexB: i
+                    });
+                }
+                prevBody = segmentBody;
+            }
+            if (attachBody) {
+                const lastSegment = segments[segments.length - 1];
+                const constraint = new CANNON.PointToPointConstraint(
+                    lastSegment.body,
+                    new CANNON.Vec3(0, -segmentLength/2, 0),
+                    attachBody,
+                    new CANNON.Vec3(0, 0.8, 0),
+                    physicsSettings.ropeTension
+                );
+                world.addConstraint(constraint);
+                constraints.push({
+                    constraint: constraint,
+                    bodyA: lastSegment.body,
+                    bodyB: attachBody,
+                    indexA: segments.length - 1,
+                    indexB: -1
+                });
+            }
+            const rope = {
+                segments: segments,
+                constraints: constraints,
+                cut: false,
+                startPoint: startPoint.clone()
+            };
+            ropes.push(rope);
+            return rope;
+        }
+
+        function createBubble(x, y, z, radius = 1) {
+            const bubbleGeometry = new THREE.SphereGeometry(radius, 24, 24);
+            const bubbleMaterial = new THREE.MeshPhongMaterial({
+                color: 0x88CCFF,
+                transparent: true,
+                opacity: 0.6,
+                shininess: 90
+            });
+            const bubbleMesh = new THREE.Mesh(bubbleGeometry, bubbleMaterial);
+            bubbleMesh.position.set(x, y, z);
+            scene.add(bubbleMesh);
+            const bubbleShape = new CANNON.Sphere(radius);
+            const bubbleBody = new CANNON.Body({
+                mass: 0,
+                position: new CANNON.Vec3(x, y, z)
+            });
+            bubbleBody.addShape(bubbleShape);
+            bubbleBody.collisionResponse = false;
+            world.addBody(bubbleBody);
+            bubbles.push({
+                mesh: bubbleMesh,
+                body: bubbleBody,
+                radius: radius,
+                active: true
+            });
+        }
+
+        function createFan(x, y, z, rotation = 0) {
+            const fanGroup = new THREE.Group();
+            const baseGeometry = new THREE.BoxGeometry(1, 1, 0.5);
+            const baseMaterial = new THREE.MeshPhongMaterial({ color: 0x444444 });
+            const base = new THREE.Mesh(baseGeometry, baseMaterial);
+            fanGroup.add(base);
+            const bladeGeometry = new THREE.BoxGeometry(2, 0.3, 0.1);
+            const bladeMaterial = new THREE.MeshPhongMaterial({ color: 0x888888 });
+            for (let i = 0; i < 3; i++) {
+                const blade = new THREE.Mesh(bladeGeometry, bladeMaterial);
+                blade.rotation.z = i * Math.PI * 2 / 3;
+                fanGroup.add(blade);
+            }
+            fanGroup.position.set(x, y, z);
+            fanGroup.rotation.z = rotation;
+            scene.add(fanGroup);
+            fans.push({
+                mesh: fanGroup,
+                position: new THREE.Vector3(x, y, z),
+                direction: new THREE.Vector3(Math.cos(rotation), Math.sin(rotation), 0).normalize(),
+                power: 10,
+                range: 5,
+                blades: fanGroup.children.slice(1)
+            });
+        }
+
+        function cutRope(ropeIndex, segmentIndex) {
+            const rope = ropes[ropeIndex];
+            if (rope.cut) return;
+            let constraintToRemove = null;
+            let constraintIndex = -1;
+            for (let i = 0; i < rope.constraints.length; i++) {
+                const c = rope.constraints[i];
+                if (c.indexA === segmentIndex || c.indexB === segmentIndex) {
+                    constraintToRemove = c.constraint;
+                    constraintIndex = i;
+                    break;
+                }
+            }
+            if (constraintToRemove) {
+                world.removeConstraint(constraintToRemove);
+                rope.constraints.splice(constraintIndex, 1);
+                rope.cut = true;
+                gameState.ropesCut++;
+                createCutEffect(rope.segments[segmentIndex].mesh.position);
+                console.log("Rope snap sound");
+            }
+        }
+
+        function createCutEffect(position) {
+            const cutTrail = document.createElement('div');
+            cutTrail.className = 'cut-trail';
+            const screenPosition = toScreenPosition(position);
+            cutTrail.style.left = `${screenPosition.x}px`;
+            cutTrail.style.top = `${screenPosition.y}px`;
+            document.body.appendChild(cutTrail);
+            let size = 20;
+            let opacity = 1;
+            const animateCut = () => {
+                size -= 1;
+                opacity -= 0.05;
+                if (size > 0 && opacity > 0) {
+                    cutTrail.style.width = `${size}px`;
+                    cutTrail.style.height = `${size}px`;
+                    cutTrail.style.opacity = opacity;
+                    requestAnimationFrame(animateCut);
+                } else {
+                    document.body.removeChild(cutTrail);
+                }
+            };
+            requestAnimationFrame(animateCut);
+        }
+
+        function toScreenPosition(position) {
+            const vector = new THREE.Vector3(position.x, position.y, position.z);
+            vector.project(camera);
+            return {
+                x: (vector.x * 0.5 + 0.5) * gameContainer.clientWidth,
+                y: (-(vector.y * 0.5) + 0.5) * gameContainer.clientHeight
+            };
+        }
+
+        function popBubble(bubbleIndex) {
+            const bubble = bubbles[bubbleIndex];
+            if (!bubble.active) return;
+            bubble.active = false;
+            console.log("Bubble pop sound");
+            if (candy) {
+                const distance = new CANNON.Vec3().copy(candy.body.position).vsub(bubble.body.position).length();
+                if (distance < bubble.radius + 0.8) {
+                    candy.body.applyImpulse(
+                        new CANNON.Vec3(0, physicsSettings.bubbleForce, 0),
+                        candy.body.position
+                    );
+                }
+            }
+            const startTime = Date.now();
+            const duration = 300;
+            function animatePop() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const newScale = 1 + progress * 0.5;
+                const newOpacity = 0.6 * (1 - progress);
+                bubble.mesh.scale.set(newScale, newScale, newScale);
+                bubble.mesh.material.opacity = newOpacity;
+                if (progress < 1) {
+                    requestAnimationFrame(animatePop);
+                } else {
+                    scene.remove(bubble.mesh);
+                    world.remove(bubble.body);
+                    bubbles.splice(bubbleIndex, 1);
+                }
+            }
+            animatePop();
+        }
+
+        function candyCollision(event) {
+            if (event.contact.getImpactVelocityAlongNormal() > 2) {
+                console.log("Candy bounce sound");
+            }
+            if (monster && !gameState.candyDelivered) {
+                const candyPos = candy.body.position;
+                const monsterPos = monster.mesh.position;
+                const distance = Math.sqrt(
+                    Math.pow(candyPos.x - monsterPos.x, 2) +
+                    Math.pow(candyPos.y - monsterPos.y, 2) +
+                    Math.pow(candyPos.z - monsterPos.z, 2)
+                );
+                if (distance < 2) {
+                    deliverCandy();
+                }
+            }
+        }
+
+        function deliverCandy() {
+            if (gameState.candyDelivered) return;
+            gameState.candyDelivered = true;
+            console.log("Monster eat sound");
+            animateMonsterEat();
+            updateScore(100);
+            setTimeout(() => {
+                if (gameState.gameActive) {
+                    showLevelComplete();
+                }
+            }, 1500);
+        }
+
+        function animateMonsterEat() {
+            monster.jumpHeight = 1;
+            monster.mouth.scale.set(1.5, 1.5, 1.5);
+            scene.remove(candy.mesh);
+        }
+
+        function updateScore(points) {
+            gameState.score += points;
+            document.getElementById('score').textContent = gameState.score;
+        }
+
+        function showLevelComplete() {
+            calculateStars();
+            document.getElementById('level-score').textContent = gameState.score;
+            document.getElementById('level-complete').classList.remove('hidden');
+            const starElements = document.querySelectorAll('.star');
+            for (let i = 0; i < starElements.length; i++) {
+                if (i < gameState.stars) {
+                    starElements[i].classList.add('earned');
+                } else {
+                    starElements[i].classList.remove('earned');
+                }
+            }
+            console.log("Level complete sound");
+        }
+
+        function calculateStars() {
+            if (gameState.timeElapsed < 10) {
+                gameState.stars = 3;
+            } else if (gameState.timeElapsed < 20) {
+                gameState.stars = 2;
+            } else {
+                gameState.stars = 1;
+            }
+        }
+
+        function setupEventListeners() {
+            window.addEventListener('mousedown', onMouseDown);
+            window.addEventListener('mousemove', onMouseMove);
+            window.addEventListener('mouseup', onMouseUp);
+            window.addEventListener('touchstart', onTouchStart);
+            window.addEventListener('touchmove', onTouchMove);
+            window.addEventListener('touchend', onTouchEnd);
+            window.addEventListener('resize', onWindowResize);
+            document.getElementById('restart-button').addEventListener('click', restartLevel);
+            document.getElementById('retry-level').addEventListener('click', restartLevel);
+            document.getElementById('next-level').addEventListener('click', nextLevel);
+            document.getElementById('mobileRestartBtn').addEventListener('click', restartLevel);
+        }
+
+        function onMouseDown(event) {
+            gameState.mouseDown = true;
+            gameState.lastMousePosition.x = event.clientX;
+            gameState.lastMousePosition.y = event.clientY;
+            mouse.x = (event.clientX / gameContainer.clientWidth) * 2 - 1;
+            mouse.y = -(event.clientY / gameContainer.clientHeight) * 2 + 1;
+            checkBubbleTap();
+        }
+
+        function onMouseMove(event) {
+            if (!gameState.mouseDown) return;
+            gameState.mouseVelocity.x = event.clientX - gameState.lastMousePosition.x;
+            gameState.mouseVelocity.y = event.clientY - gameState.lastMousePosition.y;
+            gameState.lastMousePosition.x = event.clientX;
+            gameState.lastMousePosition.y = event.clientY;
+            mouse.x = (event.clientX / gameContainer.clientWidth) * 2 - 1;
+            mouse.y = -(event.clientY / gameContainer.clientHeight) * 2 + 1;
+            const mouseSpeed = Math.sqrt(
+                Math.pow(gameState.mouseVelocity.x, 2) +
+                Math.pow(gameState.mouseVelocity.y, 2)
+            );
+            if (mouseSpeed > gameState.cutVelocityThreshold) {
+                checkRopeCut();
+            }
+        }
+
+        function onMouseUp() {
+            gameState.mouseDown = false;
+        }
+
+        function onTouchStart(event) {
+            event.preventDefault();
+            gameState.touchActive = true;
+            const touch = event.touches[0];
+            gameState.lastMousePosition.x = touch.clientX;
+            gameState.lastMousePosition.y = touch.clientY;
+            mouse.x = (touch.clientX / gameContainer.clientWidth) * 2 - 1;
+            mouse.y = -(touch.clientY / gameContainer.clientHeight) * 2 + 1;
+            checkBubbleTap();
+        }
+
+        function onTouchMove(event) {
+            event.preventDefault();
+            if (!gameState.touchActive) return;
+            const touch = event.touches[0];
+            gameState.mouseVelocity.x = touch.clientX - gameState.lastMousePosition.x;
+            gameState.mouseVelocity.y = touch.clientY - gameState.lastMousePosition.y;
+            gameState.lastMousePosition.x = touch.clientX;
+            gameState.lastMousePosition.y = touch.clientY;
+            mouse.x = (touch.clientX / gameContainer.clientWidth) * 2 - 1;
+            mouse.y = -(touch.clientY / gameContainer.clientHeight) * 2 + 1;
+            const touchSpeed = Math.sqrt(
+                Math.pow(gameState.mouseVelocity.x, 2) +
+                Math.pow(gameState.mouseVelocity.y, 2)
+            );
+            if (touchSpeed > gameState.cutVelocityThreshold) {
+                checkRopeCut();
+            }
+        }
+
+        function onTouchEnd() {
+            gameState.touchActive = false;
+        }
+
+        function checkRopeCut() {
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children);
+            for (let i = 0; i < intersects.length; i++) {
+                const intersect = intersects[i];
+                const object = intersect.object;
+                for (let r = 0; r < ropes.length; r++) {
+                    const rope = ropes[r];
+                    if (rope.cut) continue;
+                    for (let s = 0; s < rope.segments.length; s++) {
+                        const segment = rope.segments[s];
+                        if (segment.mesh === object) {
+                            cutRope(r, s);
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+
+        function checkBubbleTap() {
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(scene.children);
+            for (let i = 0; i < intersects.length; i++) {
+                const intersect = intersects[i];
+                const object = intersect.object;
+                for (let b = 0; b < bubbles.length; b++) {
+                    const bubble = bubbles[b];
+                    if (!bubble.active) continue;
+                    if (bubble.mesh === object) {
+                        popBubble(b);
+                        return;
+                    }
+                }
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = gameContainer.clientWidth / gameContainer.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(gameContainer.clientWidth, gameContainer.clientHeight);
+        }
+
+        function restartLevel() {
+            document.getElementById('level-complete').classList.add('hidden');
+            loadLevel(gameState.currentLevel);
+        }
+
+        function nextLevel() {
+            document.getElementById('level-complete').classList.add('hidden');
+            gameState.currentLevel++;
+            if (gameState.currentLevel > gameState.maxLevels) {
+                gameState.currentLevel = 1;
+            }
+            loadLevel(gameState.currentLevel);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const delta = clock.getDelta();
+            world.step(physicsSettings.timeStep);
+            if (gameState.gameActive && !gameState.candyDelivered) {
+                gameState.timeElapsed += delta;
+            }
+            ropes.forEach(rope => {
+                rope.segments.forEach(segment => {
+                    segment.mesh.position.copy(segment.body.position);
+                    segment.mesh.quaternion.copy(segment.body.quaternion);
+                });
+            });
+            if (candy && candy.body) {
+                candy.mesh.position.copy(candy.body.position);
+                candy.mesh.quaternion.copy(candy.body.quaternion);
+                applyFanForces();
+            }
+            animateMonster(delta);
+            renderer.render(scene, camera);
+        }
+
+        function applyFanForces() {
+            fans.forEach(fan => {
+                const fanPos = fan.position;
+                const candyPos = candy.body.position;
+                const direction = fan.direction;
+                const fanToCandyVec = new THREE.Vector3(
+                    candyPos.x - fanPos.x,
+                    candyPos.y - fanPos.y,
+                    candyPos.z - fanPos.z
+                );
+                const distanceAlongDirection = fanToCandyVec.dot(direction);
+                const projectionVec = direction.clone().multiplyScalar(distanceAlongDirection);
+                const perpendicularVec = fanToCandyVec.clone().sub(projectionVec);
+                const perpendicularDistance = perpendicularVec.length();
+                if (distanceAlongDirection > 0 &&
+                    distanceAlongDirection < fan.range &&
+                    perpendicularDistance < 2) {
+                    const forceStrength = fan.power * (1 - distanceAlongDirection / fan.range);
+                    candy.body.applyForce(
+                        new CANNON.Vec3(
+                            direction.x * forceStrength,
+                            direction.y * forceStrength,
+                            direction.z * forceStrength
+                        ),
+                        candy.body.position
+                    );
+                }
+                fan.blades.forEach(blade => {
+                    blade.rotation.z += 0.1;
+                });
+            });
+        }
+
+        function animateMonster(delta) {
+            if (!monster) return;
+            if (candy && !gameState.candyDelivered) {
+                const candyPos = candy.body.position;
+                monster.eyeDirection.set(
+                    candyPos.x - monster.mesh.position.x,
+                    candyPos.y - monster.mesh.position.y,
+                    0
+                ).normalize();
+                const eyeOffset = 0.2;
+                monster.leftPupil.position.x = -0.5 + monster.eyeDirection.x * eyeOffset;
+                monster.leftPupil.position.y = 0.5 + monster.eyeDirection.y * eyeOffset;
+                monster.rightPupil.position.x = 0.5 + monster.eyeDirection.x * eyeOffset;
+                monster.rightPupil.position.y = 0.5 + monster.eyeDirection.y * eyeOffset;
+                if (Math.random() < 0.01) {
+                    monster.mouthOpen = !monster.mouthOpen;
+                    monster.mouth.scale.set(
+                        monster.mouthOpen ? 1.2 : 1,
+                        monster.mouthOpen ? 1.2 : 1,
+                        monster.mouthOpen ? 1.2 : 1
+                    );
+                }
+            }
+            if (monster.jumpHeight > 0) {
+                const jumpSpeed = 5;
+                monster.mesh.position.y = monster.originalPosition.y +
+                    Math.abs(Math.sin(Date.now() / 200 * jumpSpeed)) * monster.jumpHeight;
+                monster.jumpHeight -= delta * 0.5;
+                if (monster.jumpHeight < 0) monster.jumpHeight = 0;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Click the Box Game</title>
+    <style>
+        body {
+            background-color: #111;
+            color: white;
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            flex-direction: column;
+        }
+
+        #gameArea {
+            width: 400px;
+            height: 400px;
+            background-color: #222;
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #555;
+        }
+
+        .box {
+            width: 50px;
+            height: 50px;
+            background-color: red;
+            position: absolute;
+            cursor: pointer;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Click the Red Box!</h1>
+    <div id="score">Score: 0</div>
+    <div id="gameArea"></div>
+
+    <script>
+        const gameArea = document.getElementById("gameArea");
+        const scoreDisplay = document.getElementById("score");
+        let score = 0;
+
+        function spawnBox() {
+            const box = document.createElement("div");
+            box.classList.add("box");
+            box.style.top = Math.random() * (gameArea.clientHeight - 50) + "px";
+            box.style.left = Math.random() * (gameArea.clientWidth - 50) + "px";
+            box.addEventListener("click", () => {
+                score++;
+                scoreDisplay.textContent = "Score: " + score;
+                box.remove();
+                spawnBox();
+            });
+            gameArea.appendChild(box);
+        }
+
+        spawnBox();
+    </script>
+
+</body>
+</html>
