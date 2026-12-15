@@ -1541,6 +1541,9 @@
                 player.y = canvas.height - PLAYER_HEIGHT - 20;
                 player.hasShield = false;
                 player.fireRate = 300;
+                player.isMovingLeft = false;
+                player.isMovingRight = false;
+                player.isFiring = false;
 
                 // Update UI
                 scoreValue.textContent = '0';
@@ -1549,11 +1552,13 @@
                 updateLivesDisplay();
                 updatePowerUpIndicators();
 
-                // Hide start screen
+                // Hide the menu or game-over overlay after starting or retrying.
                 startScreen.classList.remove('active');
+                gameOverScreen.classList.remove('active');
 
                 // Start game loop
                 lastTime = 0;
+                cancelAnimationFrame(gameLoopId);
                 gameLoopId = requestAnimationFrame(gameLoop);
 
                 playSound('start');
